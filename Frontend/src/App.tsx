@@ -1,122 +1,141 @@
-import { useState } from 'react'
-import heroImg from './assets/hero.png'
-import reactLogo from './assets/react.svg'
-import viteLogo from './assets/vite.svg'
+import { useEffect, useRef, useState, type ReactNode } from 'react'
+import { LogOut, X } from 'lucide-react'
+import { Button } from '@/components/ui/button'
+import { Account, Brand } from './Account'
+import { EventCard, SearchBar } from './Discover'
+import { money, request, RequestError, when, type Booking, type Session, type Show } from './api'
 import './App.css'
 
-function App() {
-  const [count, setCount] = useState(0)
-
-  return (
-    <>
-      <section id="center">
-        <div className="hero">
-          <img src={heroImg} className="base" width="170" height="179" alt="" />
-          <img src={reactLogo} className="framework" alt="React logo" />
-          <img src={viteLogo} className="vite" alt="Vite logo" />
-        </div>
-        <div>
-          <h1>Get started</h1>
-          <p>
-            Edit <code>src/App.tsx</code> and save to test <code>HMR</code>
-          </p>
-        </div>
-        <button
-          type="button"
-          className="counter"
-          onClick={() => setCount((count) => count + 1)}
-        >
-          Count is {count}
-        </button>
-      </section>
-
-      <div className="ticks"></div>
-
-      <section id="next-steps">
-        <div id="docs">
-          <svg className="icon" role="presentation" aria-hidden="true">
-            <use href="/icons.svg#documentation-icon"></use>
-          </svg>
-          <h2>Documentation</h2>
-          <p>Your questions, answered</p>
-          <ul>
-            <li>
-              <a href="https://vite.dev/" target="_blank">
-                <img className="logo" src={viteLogo} alt="" />
-                Explore Vite
-              </a>
-            </li>
-            <li>
-              <a href="https://react.dev/" target="_blank">
-                <img className="button-icon" src={reactLogo} alt="" />
-                Learn more
-              </a>
-            </li>
-          </ul>
-        </div>
-        <div id="social">
-          <svg className="icon" role="presentation" aria-hidden="true">
-            <use href="/icons.svg#social-icon"></use>
-          </svg>
-          <h2>Connect with us</h2>
-          <p>Join the Vite community</p>
-          <ul>
-            <li>
-              <a href="https://github.com/vitejs/vite" target="_blank">
-                <svg
-                  className="button-icon"
-                  role="presentation"
-                  aria-hidden="true"
-                >
-                  <use href="/icons.svg#github-icon"></use>
-                </svg>
-                GitHub
-              </a>
-            </li>
-            <li>
-              <a href="https://chat.vite.dev/" target="_blank">
-                <svg
-                  className="button-icon"
-                  role="presentation"
-                  aria-hidden="true"
-                >
-                  <use href="/icons.svg#discord-icon"></use>
-                </svg>
-                Discord
-              </a>
-            </li>
-            <li>
-              <a href="https://x.com/vite_js" target="_blank">
-                <svg
-                  className="button-icon"
-                  role="presentation"
-                  aria-hidden="true"
-                >
-                  <use href="/icons.svg#x-icon"></use>
-                </svg>
-                X.com
-              </a>
-            </li>
-            <li>
-              <a href="https://bsky.app/profile/vite.dev" target="_blank">
-                <svg
-                  className="button-icon"
-                  role="presentation"
-                  aria-hidden="true"
-                >
-                  <use href="/icons.svg#bluesky-icon"></use>
-                </svg>
-                Bluesky
-              </a>
-            </li>
-          </ul>
-        </div>
-      </section>
-
-      <div className="ticks"></div>
-      <section id="spacer"></section>
-    </>
-  )
+function Panel({ children, close }: { children: ReactNode; close: () => void }) {
+  const dialog = useRef<HTMLDialogElement>(null)
+  useEffect(() => {
+    const node = dialog.current!
+    if (node.showModal) node.showModal()
+    else node.open = true
+    return () => node.close?.()
+  }, [])
+  return <dialog ref={dialog} onCancel={e => { e.preventDefault(); close() }} aria-label="Ticket details">
+    <button className="close" onClick={close} aria-label="Close"><X /></button>{children}
+  </dialog>
 }
 
-export default App
+function Dashboard({ session, logout }: { session: Session; logout: () => void }) {
+  const { token, user } = session
+  const [page, setPage] = useState('Explore')
+  const [query, setQuery] = useState('')
+  const [shows, setShows] = useState<Show[]>([])
+  const [bookings, setBookings] = useState<Booking[]>([])
+  const [selection, select] = useState<Show | null>(null)
+  const [cancel, setCancel] = useState<Booking | null>(null)
+  const [tickets, setTickets] = useState(1)
+  const [now, setNow] = useState(Date.now)
+  const [revision, refresh] = useState(0)
+  const [loading, setLoading] = useState(true)
+  const [busy, setBusy] = useState(false)
+  const [error, setError] = useState('')
+  const [notice, setNotice] = useState('')
+  const history = page === 'My bookings'
+  const path = history ? '/bookings/me' : query ? '/events/search?' + query : '/events'
+
+  useEffect(() => {
+    const timer = setInterval(() => setNow(Date.now()), 1000)
+    return () => clearInterval(timer)
+  }, [])
+
+  useEffect(() => {
+    const controller = new AbortController()
+    const { signal } = controller
+    request<Show[] | Booking[]>(path, token, 'GET', undefined, signal)
+      .then(data => {
+        if (signal.aborted) return
+        if (history) setBookings(data as Booking[])
+        else setShows(data as Show[])
+      })
+      .catch(err => {
+        if (signal.aborted) return
+        if (err.status === 401) logout()
+        else setError(err.message)
+      })
+      .finally(() => { if (!signal.aborted) setLoading(false) })
+    return () => controller.abort()
+  }, [path, history, token, revision, logout])
+
+  function close() {
+    if (busy) return
+    select(null)
+    setCancel(null)
+    setError('')
+  }
+
+  async function submit(endpoint: string, message: string, body?: unknown, method = 'POST') {
+    setBusy(true)
+    setNotice('')
+    setError('')
+    try {
+      await request(endpoint, token, method, body)
+      close()
+      setNotice(message)
+    } catch (err) {
+      if (err instanceof RequestError && err.status === 401) logout()
+      else setError(err instanceof Error ? err.message : 'Please try again')
+    } finally {
+      setBusy(false)
+      setLoading(true); refresh(v => v + 1)
+    }
+  }
+
+  const tabs = ['Explore', 'My bookings']
+  return <>
+    <header><Brand/><nav>{tabs.map(tab => <button key={tab} aria-current={page === tab ? 'page' : undefined}
+      onClick={() => { setPage(tab); setQuery(''); setNotice(''); setError(''); setLoading(true); refresh(v => v + 1) }}>{tab}</button>)}</nav>
+      <button aria-label="Sign out" title={user.email} onClick={logout}><LogOut size={18}/>Sign out</button>
+    </header>
+    <main className="content">
+      <div className="eyebrow">{history ? 'TICKET WALLET' : 'LIVE & LOCAL'}</div>
+      <h1>{history ? page : 'Upcoming events'}</h1>
+      {!history && <SearchBar onSearch={value => { setQuery(value); setNotice(''); setError(''); setLoading(true); refresh(v => v + 1) }}/>}
+      {notice && <p role="status">{notice}</p>}
+      {error && !selection && !cancel && <p role="alert">{error}</p>}
+      {loading ? <p>Loading…</p> : history ? <>
+        {!bookings.length && <p>No tickets yet. Explore upcoming events to book your first show.</p>}
+        {bookings.map(b => <article className="ticket" key={b.id}>
+          <div><small>{when(b.event.date)} · {b.event.venue}</small><h2>{b.event.name}</h2>
+            <p>{b.tickets} × tickets · {money(b.totalPrice)} · {b.status}</p>
+            <small>Booked {when(b.bookedAt)} · #{b.id.slice(-8)}</small></div>
+          {b.status === 'confirmed' && Date.parse(b.event.date) > now &&
+            <button onClick={() => setCancel(b)}>Cancel booking</button>}
+        </article>)}
+      </> : <div className="grid-list">
+        {!shows.length && <p>No upcoming events found.</p>}
+        {shows.map(show => <EventCard key={show.id} show={show} now={now}
+          onBook={() => { setTickets(1); select(show); setError('') }}/>)}
+      </div>}
+      {(selection || cancel) && <Panel close={close}>
+        {selection && <form onSubmit={e => { e.preventDefault(); void submit('/events/' + selection.id + '/book',
+          'Booking confirmed. Your tickets are in My bookings.', { tickets }) }}>
+          <h2>{selection.name}</h2>
+          <p>{when(selection.date)} · {selection.venue}</p>
+          <label>Tickets<input type="number" required min={1} max={selection.seats} value={tickets || ''}
+            onChange={e => setTickets(Number(e.target.value))}/></label>
+          <p>Total <strong>{money(selection.price * tickets)}</strong></p>
+          <Button type="submit" disabled={busy || Date.parse(selection.date) <= now}>Confirm booking</Button>
+        </form>}
+        {cancel && <><h2>Cancel booking?</h2><p>{cancel.event.name} · {cancel.tickets} tickets</p>
+          <Button disabled={busy} onClick={() => submit('/bookings/' + cancel.id + '/cancel', 'Booking cancelled.')}>Yes, cancel</Button></>}
+        {error && <p role="alert">{error}</p>}
+      </Panel>}
+    </main>
+  </>
+}
+
+export default function App() {
+  const [session, setSession] = useState<Session | null>(() => JSON.parse(sessionStorage.getItem('session') || 'null'))
+  function logout() {
+    sessionStorage.removeItem('session')
+    setSession(null)
+  }
+  return session ? <Dashboard session={session} logout={logout}/> : <Account onLogin={data => {
+    sessionStorage.setItem('session', JSON.stringify(data))
+    setSession(data)
+  }}/>
+}

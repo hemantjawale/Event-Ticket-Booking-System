@@ -1,184 +1,78 @@
-.counter {
-  font-size: 16px;
-  padding: 5px 10px;
-  border-radius: 5px;
-  color: var(--accent);
-  background: var(--accent-bg);
-  border: 2px solid transparent;
-  transition: border-color 0.3s;
-  margin-bottom: 24px;
-
-  &:hover {
-    border-color: var(--accent-border);
-  }
-  &:focus-visible {
-    outline: 2px solid var(--accent);
-    outline-offset: 2px;
-  }
+.brand, header, nav, header button, .bar, .bar button, .card p, .ticket, .card footer {
+  display: flex; align-items: center; gap: 10px;
 }
-
-.hero {
-  position: relative;
-
-  .base,
-  .framework,
-  .vite {
-    inset-inline: 0;
-    margin: 0 auto;
-  }
-
-  .base {
-    width: 170px;
-    position: relative;
-    z-index: 0;
-  }
-
-  .framework,
-  .vite {
-    position: absolute;
-  }
-
-  .framework {
-    z-index: 1;
-    top: 34px;
-    height: 28px;
-    transform: perspective(2000px) rotateZ(300deg) rotateX(44deg) rotateY(39deg)
-      scale(1.4);
-  }
-
-  .vite {
-    z-index: 0;
-    top: 107px;
-    height: 26px;
-    width: auto;
-    transform: perspective(2000px) rotateZ(300deg) rotateX(40deg) rotateY(39deg)
-      scale(0.8);
-  }
+.brand { font-size: 1.85rem; letter-spacing: -.065em }
+.brand svg { transform: rotate(-25deg); color: #8f62ef }
+.eyebrow, .micro, .poster span, .poster b {
+  font: 700 .76rem var(--display); text-transform: uppercase; letter-spacing: .14em;
 }
-
-#center {
-  display: flex;
-  flex-direction: column;
-  gap: 25px;
-  place-content: center;
-  place-items: center;
-  flex-grow: 1;
-
-  @media (max-width: 1024px) {
-    padding: 32px 20px 24px;
-    gap: 18px;
-  }
-}
-
-#next-steps {
-  display: flex;
-  border-top: 1px solid var(--border);
-  text-align: left;
-
-  & > div {
-    flex: 1 1 0;
-    padding: 32px;
-    @media (max-width: 1024px) {
-      padding: 24px 20px;
-    }
-  }
-
-  .icon {
-    margin-bottom: 16px;
-    width: 22px;
-    height: 22px;
-  }
-
-  @media (max-width: 1024px) {
-    flex-direction: column;
-    text-align: center;
-  }
-}
-
-#docs {
-  border-right: 1px solid var(--border);
-
-  @media (max-width: 1024px) {
-    border-right: none;
-    border-bottom: 1px solid var(--border);
-  }
-}
-
-#next-steps ul {
-  list-style: none;
-  padding: 0;
-  display: flex;
-  gap: 8px;
-  margin: 32px 0 0;
-
-  .logo {
-    height: 18px;
-  }
-
-  a {
-    color: var(--text-h);
-    font-size: 16px;
-    border-radius: 6px;
-    background: var(--social-bg);
-    display: flex;
-    padding: 6px 12px;
-    align-items: center;
-    gap: 8px;
-    text-decoration: none;
-    transition: box-shadow 0.3s;
-
-    &:hover {
-      box-shadow: var(--shadow);
-    }
-    .button-icon {
-      height: 18px;
-      width: 18px;
-    }
-  }
-
-  @media (max-width: 1024px) {
-    margin-top: 20px;
-    flex-wrap: wrap;
-    justify-content: center;
-
-    li {
-      flex: 1 1 calc(50% - 8px);
-    }
-
-    a {
-      width: 100%;
-      justify-content: center;
-      box-sizing: border-box;
-    }
-  }
-}
-
-#spacer {
-  height: 88px;
-  border-top: 1px solid var(--border);
-  @media (max-width: 1024px) {
-    height: 48px;
-  }
-}
-
-.ticks {
-  position: relative;
-  width: 100%;
-
-  &::before,
-  &::after {
-    content: '';
-    position: absolute;
-    top: -4.5px;
-    border: 5px solid transparent;
-  }
-
-  &::before {
-    left: 0;
-    border-left-color: var(--border);
-  }
-  &::after {
-    right: 0;
-    border-right-color: var(--border);
-  }
+.eyebrow { display: flex; align-items: center; gap: 10px }
+.eyebrow::before { content:''; background:#9258f1; width: 10px; height: 10px; border-radius: 50% }
+.entry { display:grid; grid-template-columns: 1fr 1fr; min-height:100svh }
+.billboard { display:flex; flex-direction:column; padding: 6vh 5vw; background: #201f26; color:white; overflow:hidden }
+.billboard .brand svg, .billboard em { color: var(--lime); font-style:normal }
+.billboard h2 { font-size:clamp(3rem,5.7vw,6.7rem); letter-spacing:-.07em; line-height:.96 }
+.art { display:grid; place-items:center; flex:1; padding: 6vh 0 }
+.pass { background:#b695ff; transform: rotate(-13deg); width:min(24vw,31vh); min-width:185px; border-radius: 16px; color:#211e25; padding:6%; position:relative; box-shadow: 12px 12px 0 #19181e }
+.pass::before { content:''; position:absolute; width:100%; height:100%; top:5%; left:19%; background: repeating-linear-gradient(45deg,#222 0 2px,transparent 2px 10px),var(--lime); z-index:-1; border:10px solid var(--lime); border-radius:16px; transform:rotate(28deg) }
+.pass::after { content:''; position:absolute; inset:0; background:#b695ff; z-index:-1; border-radius:inherit }
+.micro, .stub { display:flex; justify-content:space-between; align-items:center; font-size: .59rem }
+.record { margin: 8% auto; width:100%; aspect-ratio:1; border-radius:50%; background: radial-gradient(circle,#211e25 3%,var(--lime) 3% 19%,transparent 19%),repeating-radial-gradient(circle,#211e25 0 6%,#b695ff 6% 7%); }
+.stub { padding-top:12%; border-top:2px dashed; font: 700 1.1rem/.9 var(--display) }
+.stub i { width:51%; height:34px; background:repeating-linear-gradient(90deg,#222 0 2px,transparent 2px 5px,#222 5px 10px,transparent 10px 12px,#222 12px 13px, transparent 13px 15px) }
+.account { display:grid; place-items:center; padding: 48px 6vw }
+.account form { width:min(100%,420px) }
+.account h1 { font-size:clamp(2.3rem,3.8vw,3.7rem); margin:18px 0 10px }
+.account p { margin-bottom:36px }
+.account label { margin:20px 0 }
+.account [data-slot] { margin: 10px 0 24px; width:100%; justify-content:space-between; padding:16px 20px }
+.account footer { text-align:center; font-size:.92rem }
+.account footer button, .reset { text-decoration:underline; text-underline-offset:4px }
+header { background:white; border-bottom:1px solid var(--line); padding: 21px 6%; justify-content:space-between; flex-wrap:wrap }
+nav { gap: 5px }
+nav button { padding:9px 17px; border-radius:30px }
+nav [aria-current] { background:var(--lime) }
+.content { width:min(1190px,88%); margin: 56px auto }
+.search { margin:0 0 30px }
+.bar { gap:20px }
+.bar input { flex:1 }
+.fields { display:grid; grid-template-columns:repeat(auto-fit,minmax(156px,1fr)); gap:14px; margin:22px 0 }
+.reset { margin-top:12px; font-size:.82rem }
+.grid-list { display:grid; grid-template-columns: repeat(auto-fill,minmax(min(100%,310px),1fr)); gap:22px }
+.card, .ticket { background:white; border:1px solid var(--line); border-radius:18px; overflow:hidden }
+.poster { position:relative; isolation:isolate; height:164px; background:#b495fa; padding:18px; display:flex; justify-content:space-between; align-items:start; overflow:hidden }
+.poster::before { content:''; position:absolute; inset:-80% -8% -40% 10%; background:repeating-radial-gradient(ellipse,#211f25 0 7%,transparent 7% 12%); transform:rotate(-30deg); z-index:-1 }
+.card:nth-child(3n+2) .poster { background: #ff9068 }
+.card:nth-child(3n+2) .poster::before { background: repeating-linear-gradient(90deg, #272323 0 7%, transparent 7% 12%); transform:rotate(36deg) }
+.card:nth-child(3n) .poster { background:var(--lime) }
+.card:nth-child(3n) .poster::before { background:repeating-conic-gradient(#272323 0deg 10deg,transparent 10deg 20deg) }
+.poster span, .poster b { background:var(--paper); border-radius:10px; padding:9px 12px; letter-spacing:.04em; text-align:center; max-width:65%; overflow-wrap:anywhere }
+.poster b { border-radius:20px }
+.poster strong { display:block; font-size:1.6rem }
+.card section { padding:22px }
+.card h2, .ticket h2 { margin:7px 0 }
+.card footer { margin-top:22px; padding-top:16px; border-top:1px dashed #bbb; justify-content:space-between }
+.card footer strong { font:700 1.38rem var(--display) }
+.ticket { margin-bottom:16px; padding:24px; justify-content:space-between; border-left:9px solid #b495fa; flex-wrap:wrap }
+.ticket small { margin:5px 0 }
+.ticket button { text-decoration:underline }
+dialog { margin:auto; border-radius:18px; background:var(--paper); padding:32px; width:min(92%,510px); color:inherit }
+dialog::backdrop { background: #1e1c28a8 }
+dialog h2 { padding-right:32px }
+dialog p { margin:20px 0 }
+.close { position:absolute; right:20px; top:24px }
+@media (max-width:760px) {
+  .entry { display:block }
+  .billboard { padding:24px 7%; position:relative; gap:34px }
+  .billboard h2 { font-size:clamp(1.95rem,7vw,3rem) }
+  .art { position:absolute; right:8%; top:18%; transform:scale(.52); transform-origin:top right; padding:0 }
+  .pass { min-width:150px }
+  .account { padding:38px 7% }
+  header { gap:18px }
+  nav { order:3; width:100%; font-size:.9rem }
+  nav button { padding:9px 13px }
+  .content { margin-top:32px }
+  .bar { flex-wrap:wrap; gap:12px; justify-content:space-between }
+  .bar input { flex-basis:100% }
+  .brand { font-size:1.6rem }
 }
