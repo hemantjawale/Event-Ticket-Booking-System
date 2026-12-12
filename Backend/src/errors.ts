@@ -14,7 +14,8 @@ export const handleError: ErrorRequestHandler = (error: unknown, _req, res, _nex
         const issue = error.issues[0];
         res.status(400).json({ error: [issue.path.join("."), issue.message].filter(Boolean).join(": ") });
     } else if (error instanceof Error && "code" in error && error.code === 11000) {
-        res.status(409).json({ error: "This email is already registered" });
+        const conflict = "keyPattern" in error && Object.hasOwn(error.keyPattern as object, "code");
+        res.status(409).json({ error: conflict ? "Event code already exists" : "This email is already registered" });
     } else {
         res.status(500).json({ error: "Unable to complete the request" });
     }
