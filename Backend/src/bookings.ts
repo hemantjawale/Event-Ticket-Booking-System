@@ -19,8 +19,7 @@ const view = (booking: Pick<InstanceType<typeof Booking>, "id" | "tickets" | "un
     totalPrice: booking.totalPrice, bookedAt: booking.bookedAt, status: booking.status,
 });
 
-export const recordBooking = async (user: string, event: EventRecord, tickets: number, session: ClientSession) => {
-    const unitPrice = event.price;
+export const recordBooking = async (user: string, event: EventRecord, tickets: number, session: ClientSession, unitPrice = event.price) => {
     const totalPrice = Math.round(unitPrice * 100) * tickets / 100;
     const booking = await new Booking({ user, event: event.id, tickets, unitPrice, totalPrice }).save({ session });
     return view(booking, event);

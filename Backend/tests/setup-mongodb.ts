@@ -5,6 +5,7 @@ export default async function setupMongoDB() {
     if (process.env.MONGODB_TEST_URI) return;
 
     const server = await MongoMemoryReplSet.create({
+        instanceOpts: [{ launchTimeout: 40000 }],
         binary: { version: "8.2.6" },
         replSet: { count: 1, storageEngine: "wiredTiger" },
     });

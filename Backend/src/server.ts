@@ -1,4 +1,5 @@
 import "dotenv/config";
+import { expireHolds } from "./reservations.js";
 import app from "./app.js";
 import { connectDatabase } from "./config/database.js";
 
@@ -12,3 +13,4 @@ const startServer = (): void => {
 
 await connectDatabase(process.env);
 startServer();
+setInterval(() => { void expireHolds().catch(() => console.error("Reservation cleanup failed")); }, 5000).unref();

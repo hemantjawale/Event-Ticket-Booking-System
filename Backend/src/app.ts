@@ -4,6 +4,7 @@ import { handleError } from "./errors.js";
 import { authenticate } from "./access.js";
 import { events } from "./events.js";
 import { bookings } from "./bookings.js";
+import { expireHolds, reservations } from "./reservations.js";
 import cors from "cors";
 
 const app = express();
@@ -23,7 +24,11 @@ const handleMalformedJson: ErrorRequestHandler = (error: unknown, _req, res, nex
 app.use(handleMalformedJson);
 app.use("/api/auth", auth);
 app.use("/api", authenticate);
-app.use("/api/events", events);
+app.use("/api/events", async (_req, _res, next) => {
+    await expireHolds();
+    next();
+}, events);
+app.use("/api", reservations);
 app.use("/api", bookings);
 app.use(handleError);
 

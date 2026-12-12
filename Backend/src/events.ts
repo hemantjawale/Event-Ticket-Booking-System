@@ -5,6 +5,7 @@ import { adminOnly } from "./access.js";
 import { ApiError } from "./errors.js";
 
 const eventSchema = new Schema({
+    held: { type: Number, default: 0 },
     sold: { type: Number, default: 0 },
     archived: { type: Boolean, default: false },
     code: { type: String, required: true, unique: true },
@@ -81,7 +82,7 @@ events.post("/:id/add-seats", adminOnly, async (req, res) => {
 
 events.delete("/:id", adminOnly, async (req, res) => {
     const id = objectId.parse(req.params.id);
-    const removed = await Event.findOneAndUpdate({ _id: id, sold: 0 }, { archived: true });
+    const removed = await Event.findOneAndUpdate({ _id: id, sold: 0, held: 0 }, { archived: true });
     if (!removed && await Event.exists({ _id: id })) throw new ApiError(409, "Event has active bookings");
     required(removed);
     res.sendStatus(204);
