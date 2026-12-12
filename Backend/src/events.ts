@@ -2,6 +2,7 @@ import { Router } from "express";
 import { model, Schema, type HydratedDocument, type InferSchemaType } from "mongoose";
 import { z } from "zod";
 import { adminOnly } from "./access.js";
+import { paymentsEnabled } from "./gateway.js";
 import { ApiError } from "./errors.js";
 
 const eventSchema = new Schema({
@@ -22,7 +23,7 @@ eventSchema.pre(/^find/, function (this: import("mongoose").Query<unknown, unkno
 export const Event = model("Event", eventSchema);
 export type EventRecord = HydratedDocument<InferSchemaType<typeof eventSchema>>;
 export const eventView = ({ id, code, name, category, venue, date, price, seats }: EventRecord) =>
-    ({ id, code, name, category, venue, date, price, seats });
+    ({ id, code, name, category, venue, date, price, seats, requiresPayment: price > 0 && paymentsEnabled() });
 
 const text = z.string().trim().min(1).max(150);
 export const objectId = z.string().regex(/^[a-f0-9]{24}$/i, "Invalid ID");

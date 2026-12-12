@@ -4,6 +4,7 @@ import { Button } from '@/components/ui/button'
 import { Account, Brand } from './Account'
 import { EventCard, SearchBar } from './Discover'
 import { money, request, RequestError, when, type Booking, type Session, type Show } from './api'
+import { checkout, type Hold } from './checkout'
 import { Manage } from './Manage'
 import './App.css'
 
@@ -26,6 +27,8 @@ function Dashboard({ session, logout }: { session: Session; logout: () => void }
   const [query, setQuery] = useState('')
   const [shows, setShows] = useState<Show[]>([])
   const [bookings, setBookings] = useState<Booking[]>([])
+  const [hold, setHold] = useState<Hold | null>(null)
+  const [paying, setPaying] = useState(false)
   const [selection, select] = useState<Show | null>(null)
   const [cancel, setCancel] = useState<Booking | null>(null)
   const [tickets, setTickets] = useState(1)
@@ -61,8 +64,47 @@ function Dashboard({ session, logout }: { session: Session; logout: () => void }
     return () => controller.abort()
   }, [path, history, token, revision, logout])
 
+  const seconds = hold ? Math.max(0, Math.min(120, Math.ceil((hold.deadline - now) / 1000))) : 0
+  const confirmed = 'Booking confirmed. Your tickets are in My bookings.'
+
+  async function reserve(show: Show) {
+    setBusy(true)
+    setError('')
+    try {
+      const result = await request<Hold>('/events/' + show.id + '/reservations', token, 'POST', { tickets })
+      setHold({ ...result, deadline: Date.now() + Date.parse(result.expiresAt) - Date.parse(result.serverTime) })
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Reservation unavailable')
+    } finally { setBusy(false); refresh(v => v + 1) }
+  }
+
+  async function pay(current: Hold) {
+    setPaying(true)
+    setBusy(true)
+    try {
+      const response = await checkout(current)
+      if (response) await submit('/reservations/' + current.id + '/verify', confirmed,
+        { payment: response.razorpay_payment_id, signature: response.razorpay_signature })
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Checkout unavailable')
+    } finally { setBusy(false); setPaying(false) }
+  }
+
+  async function dismiss() {
+    if (busy) return
+    if (hold && seconds) {
+      setBusy(true)
+      try { await request('/reservations/' + hold.id, token, 'DELETE') }
+      catch { setNotice('Unconfirmed seats will be released automatically.') }
+      finally { setBusy(false) }
+    }
+    close()
+    refresh(v => v + 1)
+  }
+
   function close() {
     if (busy) return
+    setHold(null)
     select(null)
     setCancel(null)
     setError('')
@@ -112,15 +154,31 @@ function Dashboard({ session, logout }: { session: Session; logout: () => void }
         {shows.map(show => <EventCard key={show.id} show={show} now={now}
           onBook={() => { setTickets(1); select(show); setError('') }}/>)}
       </div>}
-      {(selection || cancel) && <Panel close={close}>
-        {selection && <form onSubmit={e => { e.preventDefault(); void submit('/events/' + selection.id + '/book',
-          'Booking confirmed. Your tickets are in My bookings.', { tickets }) }}>
+      {!paying && (selection || cancel) && <Panel close={dismiss}>
+        {hold && <><h2>{selection?.name}</h2>
+          <p>{hold.tickets} × tickets · {money(hold.amount / 100)}</p>
+          <div className="countdown" role="timer">{seconds ?
+            'Held for ' + String(Math.floor(seconds / 60)).padStart(2, '0') + ':' + String(seconds % 60).padStart(2, '0')
+            : 'Hold expired'}</div>
+          {seconds > 0 && (hold.orderId ?
+            <Button disabled={busy} onClick={() => pay(hold)}>Pay in test mode</Button> :
+            <Button disabled={busy} onClick={() => submit('/reservations/' + hold.id + '/confirm', confirmed)}>Confirm booking</Button>)}
+        </>}
+        {selection && !hold && <form onSubmit={e => { e.preventDefault()
+          if (selection.requiresPayment) return void reserve(selection)
+          void submit('/events/' + selection.id + '/book',
+          confirmed, { tickets }) }}>
           <h2>{selection.name}</h2>
           <p>{when(selection.date)} · {selection.venue}</p>
           <label>Tickets<input type="number" required min={1} max={selection.seats} value={tickets || ''}
             onChange={e => setTickets(Number(e.target.value))}/></label>
           <p>Total <strong>{money(selection.price * tickets)}</strong></p>
-          <Button type="submit" disabled={busy || Date.parse(selection.date) <= now}>Confirm booking</Button>
+          <div className="actions">
+            {!selection.requiresPayment && <Button type="submit" disabled={busy || Date.parse(selection.date) <= now}>Confirm booking</Button>}
+            <Button disabled={busy || Date.parse(selection.date) <= now}
+              onClick={e => { if (e.currentTarget.form?.reportValidity()) void reserve(selection) }}>Hold for 2 min</Button>
+          </div>
+          {selection.requiresPayment && <p>Razorpay test mode · No real money is charged.</p>}
         </form>}
         {cancel && <><h2>Cancel booking?</h2><p>{cancel.event.name} · {cancel.tickets} tickets</p>
           <Button disabled={busy} onClick={() => submit('/bookings/' + cancel.id + '/cancel', 'Booking cancelled.')}>Yes, cancel</Button></>}

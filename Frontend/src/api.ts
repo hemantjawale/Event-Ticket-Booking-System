@@ -1,5 +1,5 @@
 export type Session = {token: string; user: {email: string; role: 'admin' | 'user'}}
-export type Show = {id: string; code: string; name: string; venue: string; date: string; category: string; price: number; seats: number}
+export type Show = {requiresPayment?: boolean; id: string; code: string; name: string; venue: string; date: string; category: string; price: number; seats: number}
 export type Booking = {id: string; event: Show; tickets: number; totalPrice: number; status: string; bookedAt: string}
 
 export class RequestError extends Error {
