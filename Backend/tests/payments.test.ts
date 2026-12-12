@@ -67,3 +67,9 @@ it("authenticates webhook bytes and refunds a late capture without issuing ticke
     const records = await api.get("/api/bookings/me").set(buyer).expect(200);
     expect(records.body.some((item: {event:{code:string}}) => item.event.code === "LATE")).toBe(false);
 });
+
+it("identifies inventory requiring checkout in event listings", async () => {
+    await checkout("LIST");
+    const result = await api.get("/api/events").set(buyer).expect(200);
+    expect(result.body).toContainEqual(expect.objectContaining({code: "LIST", requiresPayment: true}));
+});

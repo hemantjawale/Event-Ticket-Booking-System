@@ -101,3 +101,31 @@ it('lets an admin publish, edit, restock and remove an event', async () => {
   click('Delete event')
   await waitFor(() => expect(fetcher).toHaveBeenCalledWith('/api/events/a', expect.objectContaining({ method: 'DELETE' })))
 })
+
+it('reserves before checkout and releases an unfinished hold on close', async () => {
+  const fetcher = await login()
+  click('Book')
+  fetcher.mockResolvedValueOnce(Response.json({ id: 'hold', amount: 25000, tickets: 1,
+    expiresAt: new Date(Date.now() + 120000), serverTime: new Date() }))
+  click('Hold for 2 min')
+  expect(await screen.findByRole('timer')).toHaveTextContent(/02:00|01:59/)
+  click('Close')
+  await waitFor(() => expect(fetcher).toHaveBeenCalledWith('/api/reservations/hold', expect.objectContaining({ method: 'DELETE' })))
+})
+
+it('submits the signed checkout response before announcing success', async () => {
+  const fetcher = await login()
+  vi.stubGlobal('Razorpay', class {
+    handler: (data: unknown) => void
+    constructor(options: { handler: (data: unknown) => void }) { this.handler = options.handler }
+    open() { this.handler({ razorpay_payment_id: 'pay_1', razorpay_signature: 'signature' }) }
+  })
+  click('Book')
+  fetcher.mockResolvedValueOnce(Response.json({ id: 'order', orderId: 'order_1', amount: 25000, tickets: 1,
+    expiresAt: new Date(Date.now() + 120000), serverTime: new Date() }))
+  click('Hold for 2 min')
+  fireEvent.click(await screen.findByRole('button', { name: 'Pay in test mode' }))
+  await screen.findByText(/Booking confirmed/)
+  expect(fetcher).toHaveBeenCalledWith('/api/reservations/order/verify',
+    expect.objectContaining({ body: JSON.stringify({ payment: 'pay_1', signature: 'signature' }) }))
+})
