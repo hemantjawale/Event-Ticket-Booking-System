@@ -4,7 +4,10 @@ import { z } from "zod";
 import { Event, eventView, objectId, quantity, type EventRecord } from "./events.js";
 import { ApiError } from "./errors.js";
 
+import { paymentsEnabled, queueRefund, sendRefunds } from "./gateway.js";
+
 const Booking = model("Booking", new Schema({
+    payment: String,
     user: { type: Schema.Types.ObjectId, required: true, index: true },
     event: { type: Schema.Types.ObjectId, required: true },
     tickets: { type: Number, required: true },
@@ -19,9 +22,9 @@ const view = (booking: Pick<InstanceType<typeof Booking>, "id" | "tickets" | "un
     totalPrice: booking.totalPrice, bookedAt: booking.bookedAt, status: booking.status,
 });
 
-export const recordBooking = async (user: string, event: EventRecord, tickets: number, session: ClientSession, unitPrice = event.price) => {
+export const recordBooking = async (user: string, event: EventRecord, tickets: number, session: ClientSession, unitPrice = event.price, payment?: string) => {
     const totalPrice = Math.round(unitPrice * 100) * tickets / 100;
-    const booking = await new Booking({ user, event: event.id, tickets, unitPrice, totalPrice }).save({ session });
+    const booking = await new Booking({ payment, user, event: event.id, tickets, unitPrice, totalPrice }).save({ session });
     return view(booking, event);
 };
 
@@ -33,6 +36,7 @@ const purchase = (user: string, id: string, tickets: number) =>
             { session, returnDocument: "after" },
         );
         if (!event) throw new ApiError(409, "Event unavailable or too few seats remaining");
+        if (event.price && paymentsEnabled()) throw new ApiError(402, "Use the reservation checkout");
         return recordBooking(user, event, tickets, session);
     });
 
@@ -48,6 +52,7 @@ const cancel = (user: string, id: string) =>
             { session, returnDocument: "after" },
         );
         if (!event) throw new ApiError(409, "Cancellation closed");
+        if (booking.payment) await queueRefund(booking.payment, session);
         booking.status = "cancelled";
         await booking.save({ session });
         return view(booking, event);
@@ -66,5 +71,7 @@ bookings.get("/bookings/me", async (_req, res) => {
 });
 
 bookings.post("/bookings/:id/cancel", async (req, res) => {
-    res.json(await cancel(res.locals.user.id, objectId.parse(req.params.id)));
+    const result = await cancel(res.locals.user.id, objectId.parse(req.params.id));
+    await sendRefunds().catch(() => console.error("Refund queued for retry"));
+    res.json(result);
 });

@@ -5,7 +5,13 @@ import { objectId, quantity, Event } from "./events.js";
 import { recordBooking } from "./bookings.js";
 import { ApiError } from "./errors.js";
 
+import { gateway, paymentsEnabled } from "./gateway.js";
+
 const reservationSchema = new Schema({
+    orderId: { type: String, unique: true, sparse: true },
+    payment: String,
+    booking: String,
+    paymentRequired: Boolean,
     event: { type: Schema.Types.ObjectId, required: true },
     user: { type: Schema.Types.ObjectId, required: true },
     tickets: { type: Number, required: true },
@@ -49,25 +55,42 @@ const reserve = (id: string, user: string, tickets: number) => mongoose.connecti
         { $inc: { seats: -tickets, held: tickets } }, { session });
     if (!event) throw new ApiError(409, "Not enough seats available");
     const expiresAt = new Date(Math.min(event.date.getTime(), Date.now() + 120000));
-    const hold = await new Reservation({ event: id, user, tickets, unitPrice: event.price, expiresAt }).save({ session });
-    return { id: hold.id, tickets, unitPrice: event.price, expiresAt, serverTime: new Date() };
+    const hold = await new Reservation({ paymentRequired: event.price > 0 && paymentsEnabled(), event: id, user, tickets, unitPrice: event.price, expiresAt }).save({ session });
+    return hold;
 });
 
-export const confirm = (id: string, user: string) => mongoose.connection.transaction(async session => {
+export const confirm = (id: string, user: string, payment?: string) => mongoose.connection.transaction(async session => {
     const hold = await active(id, user, session);
+    if (hold.paymentRequired && !payment) throw new ApiError(402, "Payment required");
     const event = await Event.findOneAndUpdate(
         { _id: hold.event, date: { $gt: new Date() } },
         { $inc: { held: -hold.tickets, sold: hold.tickets } }, { session });
     if (!event) throw new ApiError(409, "Event has started");
     hold.status = "confirmed";
+    const booking = await recordBooking(user, event, hold.tickets, session, hold.unitPrice, payment);
+    hold.booking = booking.id;
+    hold.payment = payment;
     await hold.save({ session });
-    return recordBooking(user, event, hold.tickets, session, hold.unitPrice);
+    return booking;
 });
 
 export const reservations = Router();
 reservations.post("/events/:id/reservations", async (req, res) => {
     const { tickets } = z.strictObject({ tickets: quantity }).parse(req.body);
-    res.status(201).json(await reserve(objectId.parse(req.params.id), res.locals.user.id, tickets));
+    const hold = await reserve(objectId.parse(req.params.id), res.locals.user.id, tickets);
+    const amount = Math.round(hold.unitPrice * 100) * tickets;
+    if (hold.paymentRequired) {
+        try {
+            const order = await gateway("orders", { amount, currency: "INR", receipt: hold.id });
+            hold.orderId = z.string().regex(/^order_[A-Za-z0-9]+$/).parse(order.id);
+            await hold.save();
+        } catch (err) {
+            await release(hold.id, res.locals.user.id);
+            throw err;
+        }
+    }
+    res.status(201).json({ id: hold.id, tickets, unitPrice: hold.unitPrice, expiresAt: hold.expiresAt,
+        serverTime: new Date(), orderId: hold.orderId, amount, key: hold.orderId ? process.env.RAZORPAY_KEY_ID : undefined });
 });
 reservations.delete("/reservations/:id", async (req, res) => {
     await release(objectId.parse(req.params.id), res.locals.user.id);

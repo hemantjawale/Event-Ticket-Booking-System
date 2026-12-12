@@ -5,11 +5,13 @@ import { authenticate } from "./access.js";
 import { events } from "./events.js";
 import { bookings } from "./bookings.js";
 import { expireHolds, reservations } from "./reservations.js";
+import { webhook, payments } from "./payments.js";
 import cors from "cors";
 
 const app = express();
 
 app.use(cors());
+app.post("/api/payments/webhook", express.raw({ type: "application/json" }), webhook);
 app.use(express.json());
 
 const handleMalformedJson: ErrorRequestHandler = (error: unknown, _req, res, next) => {
@@ -28,7 +30,7 @@ app.use("/api/events", async (_req, _res, next) => {
     await expireHolds();
     next();
 }, events);
-app.use("/api", reservations);
+app.use("/api", reservations, payments);
 app.use("/api", bookings);
 app.use(handleError);
 
