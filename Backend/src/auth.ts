@@ -26,6 +26,7 @@ export const signingKey = () => {
 export const auth = Router();
 auth.post("/register", async (req, res) => {
     const { email, password } = credentials.parse(req.body);
+    await User.init();
     const user = await User.create({ email, passwordHash: await bcrypt.hash(password, 10) });
     res.status(201).json(publicUser(user));
 });

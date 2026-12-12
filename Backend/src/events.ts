@@ -67,6 +67,7 @@ events.get(["/", "/search"], async (req, res) => {
 
 events.post("/", adminOnly, async (req, res) => {
     const data = details.extend({ seats: z.int().min(0).max(1000000) }).parse(req.body);
+    await Event.init();
     res.status(201).json(eventView(await Event.create(data)));
 });
 
