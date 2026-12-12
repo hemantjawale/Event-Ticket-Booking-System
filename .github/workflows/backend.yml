@@ -30,4 +30,8 @@ jobs:
           node-version: 26
       - run: npm ci
       - run: npm run typecheck
-      - run: npm test
+      - name: Run backend tests and verify coverage reports
+        run: |
+          npm run test:coverage
+          test -s coverage/index.html
+          test -s coverage/coverage-summary.json
