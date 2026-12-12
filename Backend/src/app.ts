@@ -11,6 +11,12 @@ import cors from "cors";
 const app = express();
 
 app.use(cors());
+app.use("/api", (req, res, next) => {
+    if (req.method !== "GET" && !req.path.startsWith("/auth/")) {
+        res.once("finish", () => { if (res.statusCode < 300) app.emit("inventory"); });
+    }
+    next();
+});
 app.post("/api/payments/webhook", express.raw({ type: "application/json" }), webhook);
 app.use(express.json());
 
@@ -27,7 +33,7 @@ app.use(handleMalformedJson);
 app.use("/api/auth", auth);
 app.use("/api", authenticate);
 app.use("/api/events", async (_req, _res, next) => {
-    await expireHolds();
+    if (await expireHolds()) app.emit("inventory");
     next();
 }, events);
 app.use("/api", reservations, payments);

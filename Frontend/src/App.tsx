@@ -5,6 +5,7 @@ import { Account, Brand } from './Account'
 import { EventCard, SearchBar } from './Discover'
 import { money, request, RequestError, when, type Booking, type Session, type Show } from './api'
 import { checkout, type Hold } from './checkout'
+import { io } from 'socket.io-client'
 import { Manage } from './Manage'
 import './App.css'
 
@@ -40,6 +41,13 @@ function Dashboard({ session, logout }: { session: Session; logout: () => void }
   const [notice, setNotice] = useState('')
   const history = page === 'My bookings'
   const path = history ? '/bookings/me' : query ? '/events/search?' + query : '/events'
+
+  useEffect(() => {
+    const socket = io({ auth: { token }, transports: ['websocket'] })
+    socket.on('availability', () => refresh(v => v + 1))
+    socket.on('connect', () => refresh(v => v + 1))
+    return () => { socket.disconnect() }
+  }, [token])
 
   useEffect(() => {
     const timer = setInterval(() => setNow(Date.now()), 1000)
