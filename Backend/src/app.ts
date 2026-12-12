@@ -1,4 +1,6 @@
 import express, { type ErrorRequestHandler } from "express";
+import { auth } from "./auth.js";
+import { handleError } from "./errors.js";
 import cors from "cors";
 
 const app = express();
@@ -16,5 +18,7 @@ const handleMalformedJson: ErrorRequestHandler = (error: unknown, _req, res, nex
 };
 
 app.use(handleMalformedJson);
+app.use("/api/auth", auth);
+app.use(handleError);
 
 export default app;
