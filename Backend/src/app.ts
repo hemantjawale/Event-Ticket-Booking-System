@@ -3,6 +3,7 @@ import { auth } from "./auth.js";
 import { handleError } from "./errors.js";
 import { authenticate } from "./access.js";
 import { events } from "./events.js";
+import { bookings } from "./bookings.js";
 import cors from "cors";
 
 const app = express();
@@ -21,7 +22,9 @@ const handleMalformedJson: ErrorRequestHandler = (error: unknown, _req, res, nex
 
 app.use(handleMalformedJson);
 app.use("/api/auth", auth);
-app.use("/api/events", authenticate, events);
+app.use("/api", authenticate);
+app.use("/api/events", events);
+app.use("/api", bookings);
 app.use(handleError);
 
 export default app;

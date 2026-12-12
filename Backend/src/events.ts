@@ -5,6 +5,8 @@ import { adminOnly } from "./access.js";
 import { ApiError } from "./errors.js";
 
 const eventSchema = new Schema({
+    sold: { type: Number, default: 0 },
+    archived: { type: Boolean, default: false },
     code: { type: String, required: true, unique: true },
     name: { type: String, required: true },
     venue: { type: String, required: true },
@@ -12,6 +14,9 @@ const eventSchema = new Schema({
     date: { type: Date, required: true },
     price: { type: Number, required: true },
     seats: { type: Number, required: true },
+});
+eventSchema.pre(/^find/, function (this: import("mongoose").Query<unknown, unknown>) {
+    if (!this.getOptions().includeArchived) this.where({ archived: false });
 });
 export const Event = model("Event", eventSchema);
 export type EventRecord = HydratedDocument<InferSchemaType<typeof eventSchema>>;
@@ -75,6 +80,9 @@ events.post("/:id/add-seats", adminOnly, async (req, res) => {
 });
 
 events.delete("/:id", adminOnly, async (req, res) => {
-    required(await Event.findByIdAndDelete(objectId.parse(req.params.id)));
+    const id = objectId.parse(req.params.id);
+    const removed = await Event.findOneAndUpdate({ _id: id, sold: 0 }, { archived: true });
+    if (!removed && await Event.exists({ _id: id })) throw new ApiError(409, "Event has active bookings");
+    required(removed);
     res.sendStatus(204);
 });

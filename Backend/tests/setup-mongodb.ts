@@ -1,12 +1,12 @@
 import "dotenv/config";
-import { MongoMemoryServer } from "mongodb-memory-server-core";
+import { MongoMemoryReplSet } from "mongodb-memory-server-core";
 
 export default async function setupMongoDB() {
     if (process.env.MONGODB_TEST_URI) return;
 
-    const server = await MongoMemoryServer.create({
+    const server = await MongoMemoryReplSet.create({
         binary: { version: "8.2.6" },
-        instance: { storageEngine: "wiredTiger" },
+        replSet: { count: 1, storageEngine: "wiredTiger" },
     });
     process.env.MONGODB_TEST_URI = server.getUri("event_booking_test");
 
