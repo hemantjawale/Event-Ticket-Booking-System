@@ -111,3 +111,13 @@ code {
   padding: 4px 8px;
   background: var(--code-bg);
 }
+
+@theme inline {
+  --color-primary: var(--primary);
+  --color-primary-foreground: var(--primary-foreground);
+}
+
+:root {
+  --primary: #4525bb;
+  --primary-foreground: #fff;
+}
