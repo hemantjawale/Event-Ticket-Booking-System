@@ -76,3 +76,7 @@ dialog p { margin:20px 0 }
   .bar input { flex-basis:100% }
   .brand { font-size:1.6rem }
 }
+.actions { display:flex; flex-wrap:wrap; align-items:center; gap:20px }
+.editor { max-width:740px; background:#fff; border:1px solid var(--line); padding:24px; border-radius:18px }
+.editor .fields { grid-template-columns:repeat(auto-fit,minmax(min(100%,270px),1fr)) }
+.editor .actions, button + .ticket { margin-top:22px }

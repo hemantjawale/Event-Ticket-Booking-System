@@ -4,6 +4,7 @@ import { Button } from '@/components/ui/button'
 import { Account, Brand } from './Account'
 import { EventCard, SearchBar } from './Discover'
 import { money, request, RequestError, when, type Booking, type Session, type Show } from './api'
+import { Manage } from './Manage'
 import './App.css'
 
 function Panel({ children, close }: { children: ReactNode; close: () => void }) {
@@ -84,7 +85,8 @@ function Dashboard({ session, logout }: { session: Session; logout: () => void }
     }
   }
 
-  const tabs = ['Explore', 'My bookings']
+  const manage = page === 'Manage'
+  const tabs = ['Explore', 'My bookings', ...(user.role === 'admin' ? ['Manage'] : [])]
   return <>
     <header><Brand/><nav>{tabs.map(tab => <button key={tab} aria-current={page === tab ? 'page' : undefined}
       onClick={() => { setPage(tab); setQuery(''); setNotice(''); setError(''); setLoading(true); refresh(v => v + 1) }}>{tab}</button>)}</nav>
@@ -92,11 +94,11 @@ function Dashboard({ session, logout }: { session: Session; logout: () => void }
     </header>
     <main className="content">
       <div className="eyebrow">{history ? 'TICKET WALLET' : 'LIVE & LOCAL'}</div>
-      <h1>{history ? page : 'Upcoming events'}</h1>
-      {!history && <SearchBar onSearch={value => { setQuery(value); setNotice(''); setError(''); setLoading(true); refresh(v => v + 1) }}/>}
+      <h1>{manage ? 'Manage events' : history ? page : 'Upcoming events'}</h1>
+      {!history && !manage && <SearchBar onSearch={value => { setQuery(value); setNotice(''); setError(''); setLoading(true); refresh(v => v + 1) }}/>}
       {notice && <p role="status">{notice}</p>}
       {error && !selection && !cancel && <p role="alert">{error}</p>}
-      {loading ? <p>Loading…</p> : history ? <>
+      {loading ? <p>Loading…</p> : manage ? <Manage shows={shows} busy={busy} submit={submit}/> : history ? <>
         {!bookings.length && <p>No tickets yet. Explore upcoming events to book your first show.</p>}
         {bookings.map(b => <article className="ticket" key={b.id}>
           <div><small>{when(b.event.date)} · {b.event.venue}</small><h2>{b.event.name}</h2>
