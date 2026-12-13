@@ -22,7 +22,7 @@ function Panel({ children, close }: { children: ReactNode; close: () => void }) 
   </dialog>
 }
 
-function Dashboard({ session, logout }: { session: Session; logout: () => void }) {
+function Dashboard({ session, logout, save }: { session: Session; logout: () => void; save: (value: Session) => void }) {
   const { token, user } = session
   const [page, setPage] = useState('Explore')
   const [query, setQuery] = useState('')
@@ -40,7 +40,9 @@ function Dashboard({ session, logout }: { session: Session; logout: () => void }
   const [error, setError] = useState('')
   const [notice, setNotice] = useState('')
   const history = page === 'My bookings'
-  const path = history ? '/bookings/me' : query ? '/events/search?' + query : '/events'
+  const manage = page === 'Manage'
+  const hosting = page === 'Host an event'
+  const path = history ? '/bookings/me' : manage ? '/events/managed' : query ? '/events/search?' + query : '/events'
 
   useEffect(() => {
     const socket = io(apiOrigin() || undefined, { auth: { token }, transports: ['websocket'] })
@@ -55,6 +57,7 @@ function Dashboard({ session, logout }: { session: Session; logout: () => void }
   }, [])
 
   useEffect(() => {
+    if (hosting) return
     const controller = new AbortController()
     const { signal } = controller
     request<Show[] | Booking[]>(path, token, 'GET', undefined, signal)
@@ -70,7 +73,7 @@ function Dashboard({ session, logout }: { session: Session; logout: () => void }
       })
       .finally(() => { if (!signal.aborted) setLoading(false) })
     return () => controller.abort()
-  }, [path, history, token, revision, logout])
+  }, [path, history, hosting, token, revision, logout])
 
   const seconds = hold ? Math.max(0, Math.min(120, Math.ceil((hold.deadline - now) / 1000))) : 0
   const confirmed = 'Booking confirmed. Your tickets are in My bookings.'
@@ -135,20 +138,48 @@ function Dashboard({ session, logout }: { session: Session; logout: () => void }
     }
   }
 
-  const manage = page === 'Manage'
-  const tabs = ['Explore', 'My bookings', ...(user.role === 'admin' ? ['Manage'] : [])]
+  const [searchKey, resetSearch] = useState(0)
+  function navigate(tab: string) {
+    setPage(tab)
+    setQuery('')
+    resetSearch(v => v + 1)
+    setNotice('')
+    setError('')
+    setLoading(true)
+    refresh(v => v + 1)
+  }
+
+  async function enableHosting() {
+    setBusy(true)
+    try {
+      const updated = await request<Session['user']>('/auth/host', token, 'POST')
+      save({ token, user: updated })
+      navigate('Manage')
+    } catch (err) {
+      if (err instanceof RequestError && err.status === 401) logout()
+      else setError(err instanceof Error ? err.message : 'Could not enable hosting')
+    } finally { setBusy(false) }
+  }
+
+  const tabs = ['Explore', 'My bookings', user.role === 'user' ? 'Host an event' : 'Manage']
   return <>
-    <header><Brand/><nav>{tabs.map(tab => <button key={tab} aria-current={page === tab ? 'page' : undefined}
-      onClick={() => { setPage(tab); setQuery(''); setNotice(''); setError(''); setLoading(true); refresh(v => v + 1) }}>{tab}</button>)}</nav>
-      <button aria-label="Sign out" title={user.email} onClick={logout}><LogOut size={18}/>Sign out</button>
+    <header>
+      <button aria-label="Gatefold home" disabled={busy} onClick={() => navigate('Explore')}><Brand/></button>
+      <nav>{tabs.map(tab => <button key={tab} disabled={busy} aria-current={page === tab ? 'page' : undefined}
+        onClick={() => navigate(tab)}>{tab}</button>)}</nav>
+      <button aria-label="Sign out" disabled={busy} title={user.email} onClick={logout}><LogOut size={18}/>Sign out</button>
     </header>
     <main className="content">
       <div className="eyebrow">{history ? 'TICKET WALLET' : 'LIVE & LOCAL'}</div>
-      <h1>{manage ? 'Manage events' : history ? page : 'Upcoming events'}</h1>
-      {!history && !manage && <SearchBar onSearch={value => { setQuery(value); setNotice(''); setError(''); setLoading(true); refresh(v => v + 1) }}/>}
+      <h1>{manage ? 'Manage events' : history || hosting ? page : 'Upcoming events'}</h1>
+      {page === 'Explore' && <SearchBar key={searchKey} onSearch={value => { setQuery(value); setNotice(''); setError(''); setLoading(true); refresh(v => v + 1) }}/>}
       {notice && <p role="status">{notice}</p>}
       {error && !selection && !cancel && <p role="alert">{error}</p>}
-      {loading ? <p>Loading…</p> : manage ? <Manage shows={shows} busy={busy} submit={submit}/> : history ? <>
+      {hosting ? <section className="editor">
+        <h2>Publish your own events</h2>
+        <p>Enable hosting to create events, edit details and add seats. You can still book tickets with this account.</p>
+        <div className="actions"><Button disabled={busy} onClick={enableHosting}>Enable hosting</Button></div>
+      </section> : loading ? <p>Loading…</p> : manage ? <Manage shows={shows} busy={busy} submit={submit}/> : history ? <>
         {!bookings.length && <p>No tickets yet. Explore upcoming events to book your first show.</p>}
         {bookings.map(b => <article className="ticket" key={b.id}>
           <div><small>{when(b.event.date)} · {b.event.venue}</small><h2>{b.event.name}</h2>
@@ -202,8 +233,9 @@ export default function App() {
     sessionStorage.removeItem('session')
     setSession(null)
   }
-  return session ? <Dashboard session={session} logout={logout}/> : <Account onLogin={data => {
+  function save(data: Session) {
     sessionStorage.setItem('session', JSON.stringify(data))
     setSession(data)
-  }}/>
+  }
+  return session ? <Dashboard session={session} logout={logout} save={save}/> : <Account onLogin={save}/>
 }

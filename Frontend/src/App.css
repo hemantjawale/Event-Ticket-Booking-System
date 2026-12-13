@@ -25,11 +25,13 @@
 .account h1 { font-size:clamp(2.3rem,3.8vw,3.7rem); margin:18px 0 10px }
 .account p { margin-bottom:36px }
 .account label { margin:20px 0 }
+.account .host-choice { display:flex; align-items:center; gap:10px; cursor:pointer }
+.host-choice input { width:18px; height:18px; accent-color:#7042cb }
 .account [data-slot] { margin: 10px 0 24px; width:100%; justify-content:space-between; padding:16px 20px }
 .account footer { text-align:center; font-size:.92rem }
 .account footer button, .reset { text-decoration:underline; text-underline-offset:4px }
 header { background:white; border-bottom:1px solid var(--line); padding: 21px 6%; justify-content:space-between; flex-wrap:wrap }
-nav { gap: 5px }
+nav { gap: 5px; flex-wrap:wrap }
 nav button { padding:9px 17px; border-radius:30px }
 nav [aria-current] { background:var(--lime) }
 .content { width:min(1190px,88%); margin: 56px auto }

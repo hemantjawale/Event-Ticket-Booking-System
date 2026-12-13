@@ -1,6 +1,6 @@
 export const apiOrigin = () => import.meta.env.VITE_API_URL?.trim().replace(/\/+$/, '') || ''
 
-export type Session = {token: string; user: {email: string; role: 'admin' | 'user'}}
+export type Session = {token: string; user: {email: string; role: 'admin' | 'host' | 'user'}}
 export type Show = {requiresPayment?: boolean; id: string; code: string; name: string; venue: string; date: string; category: string; price: number; seats: number}
 export type Booking = {id: string; event: Show; tickets: number; totalPrice: number; status: string; bookedAt: string}
 
