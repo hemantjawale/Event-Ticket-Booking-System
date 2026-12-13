@@ -2,9 +2,13 @@
 
 Gatefold lets people find upcoming events, reserve tickets for up to two minutes, book them and cancel before the start. Administrators manage events and capacity. Prices are in INR. Events use shared inventory, so a booking specifies a quantity without assigning seat numbers.
 
-[Setup](#local-setup) · [API](#api) · [Test report](docs/test-report.md) · [GitHub Actions](https://github.com/hemantjawale/Event-Ticket-Booking-System/actions) · [My AI Usage](#my-ai-usage)
+[Setup](#local-setup) · [Deploy on Render](docs/render.md) · [API](#api) · [Test report](docs/test-report.md) · [GitHub Actions](https://github.com/hemantjawale/Event-Ticket-Booking-System/actions) · [My AI Usage](#my-ai-usage)
 
 ![Gatefold desktop showing event search, dates, prices and remaining seats](docs/events.png)
+
+## Render deployment
+
+Use the [two-service deployment guide](docs/render.md) or [Render Blueprint](render.yaml). Set `VITE_API_URL` on the Static Site and `FRONTEND_URL` on the Web Service. Use the assigned public HTTPS origins without paths. Check API readiness at `GET /health`.
 
 ## Local setup
 

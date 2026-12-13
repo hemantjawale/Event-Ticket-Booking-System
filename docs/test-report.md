@@ -1,5 +1,13 @@
 # Gatefold test report
 
+## Render compatibility — 13 December 2026
+
+[Revision d3a87ee](https://github.com/hemantjawale/Event-Ticket-Booking-System/commit/d3a87ee) passed 44 tests in 21 files. [Backend CI](https://github.com/hemantjawale/Event-Ticket-Booking-System/actions/runs/49064596525) passed 32 tests and [frontend CI](https://github.com/hemantjawale/Event-Ticket-Booking-System/actions/runs/49064596589) passed 12. The four new checks cover readiness, REST preflight origins, WebSocket origins and the frontend service URL. Backend V8 coverage was 95.84% lines, 90.10% statements, 89.33% functions and 84.61% branches.
+
+Both production builds and frontend lint passed locally. A separate browser check ran the built app and compiled API on different local origins without a proxy. Two browser sessions completed registration, a hold, confirmation, cancellation and real-time inventory updates against a disposable MongoDB replica set. This was a local deployment simulation. Public Render URLs still require verification.
+
+## Original assessment run
+
 **12 December 2026** · Application revision [011aa1d](https://github.com/hemantjawale/Event-Ticket-Booking-System/commit/011aa1d) · Windows, Node.js 26.2.0
 
 **40 tests passed across 19 test files.** Both GitHub Actions jobs also passed for this revision, [backend](https://github.com/hemantjawale/Event-Ticket-Booking-System/actions/runs/48998587540) and [frontend](https://github.com/hemantjawale/Event-Ticket-Booking-System/actions/runs/48998587601).
