@@ -1,0 +1,5 @@
+Request summary - Render deployment and authentication
+
+I asked for a deployment guide covering both the Render Web Service and the Static Site, then asked for the deployment changes to be committed and pushed.
+
+I shared a MongoDB TLS handshake error. Later, I reported that login and registration both failed on the deployed site. The browser showed a 404 and said the preflight responses were missing the Access-Control-Allow-Origin header.

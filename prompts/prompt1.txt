@@ -1,0 +1,5 @@
+Request summary - Project setup and TDD
+
+I asked for a review of the assessment and Git history before changing any code. I chose shadcn/ui and wanted to start with Phase 0, building one small feature at a time.
+
+I asked how to see the test-first workflow on GitHub and whether a RED commit should appear in red. Later, I asked Codex to finish the project and push each RED and GREEN commit with AI attribution.

@@ -1,0 +1,5 @@
+Request summary - Razorpay test payments
+
+I wanted to add Razorpay in test mode to the booking flow. I planned to add the test key ID and secret to the backend environment myself.
+
+I asked whether the frontend also needed Razorpay environment variables. During deployment, I asked what a webhook secret is and where to get one.

@@ -1,0 +1,5 @@
+Request summary - Seat reservations
+
+I asked what should happen if two people try to book the same seat at the same time. My idea was to hold the seat for two minutes as soon as someone clicks Book.
+
+That would give the first person time to finish checkout while keeping the seat unavailable to other buyers. I was open to other ways of handling competing bookings too.

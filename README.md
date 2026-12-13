@@ -1,5 +1,7 @@
 # Gatefold · Event Ticket Booking System
 
+**[Live demo](https://gatefold.onrender.com/)**
+
 Gatefold lets people find upcoming events, reserve tickets for up to two minutes, book them and cancel before the start. Administrators manage events and capacity. Prices are in INR. Events use shared inventory, so a booking specifies a quantity without assigning seat numbers.
 
 [Setup](#local-setup) · [Deploy on Render](docs/render.md) · [API](#api) · [Test report](docs/test-report.md) · [GitHub Actions](https://github.com/hemantjawale/Event-Ticket-Booking-System/actions) · [My AI Usage](#my-ai-usage)

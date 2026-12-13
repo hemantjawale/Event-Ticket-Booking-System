@@ -1,0 +1,5 @@
+Request summary - MongoDB Atlas and local testing
+
+I chose to set up MongoDB Atlas myself and save the connection URI in Backend/.env. I also asked how to run the application and what work was still pending.
+
+When I ran npm run test:coverage from the repository root, npm reported ENOENT because it could not find package.json there. I shared the error to get help running the coverage tests.
