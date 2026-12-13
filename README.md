@@ -1,8 +1,8 @@
 # Gatefold · Event Ticket Booking System
 
-**[Live demo](https://gatefold.onrender.com/)**
+**[Live demo](https://gatefold.onrender.com/)** · **[Host an event](#host-an-event)**
 
-Gatefold lets people find upcoming events, reserve tickets for up to two minutes, book them and cancel before the start. Administrators manage events and capacity. Prices are in INR. Events use shared inventory, so a booking specifies a quantity without assigning seat numbers.
+Gatefold lets people find upcoming events, reserve tickets for up to two minutes, book them and cancel before the start. Hosts manage their own events and administrators can manage all events. Prices are in INR. Events use shared inventory, so a booking specifies a quantity without assigning seat numbers.
 
 [Setup](#local-setup) · [Deploy on Render](docs/render.md) · [API](#api) · [Test report](docs/test-report.md) · [GitHub Actions](https://github.com/hemantjawale/Event-Ticket-Booking-System/actions) · [My AI Usage](#my-ai-usage)
 
@@ -48,13 +48,24 @@ npm --prefix Frontend run dev
 
 Open the local address printed by Vite, normally http://localhost:5173. Vite forwards API and WebSocket traffic to the backend. For a production build, serve `Frontend/dist` behind a same-origin proxy for `/api` and `/socket.io` with WebSocket upgrades enabled. Run the compiled backend with `npm --prefix Backend start` after building it.
 
-### First event
+## Host an event
 
-1. Create an account using your email and a password of at least eight characters. Public registration only creates attendees.
-2. From a trusted terminal, run `npm --prefix Backend run admin -- your-email@example.com` with the email you registered. Sign out and sign back in.
-3. Open **Manage → Add event**. Enter a unique code, name, venue, category, future date and time, price and available seats. Select **Publish event**.
-4. Register a second account in a private window. Search by event name or combine venue, category, date and price filters. Dates entered in the browser use local time. The API receives ISO timestamps.
-5. Try holding the last two tickets. The other window should show **Sold out**. Close the hold, wait for expiry or confirm and then cancel through **My bookings** to see availability return.
+Open [Gatefold](https://gatefold.onrender.com/) or your own deployment. You can start hosting entirely in the browser.
+
+- **New account** — Choose **Create account**, enter your email and a password of at least eight characters, check **I want to host events**, then select **Create account**.
+- **Existing attendee** — Sign in and select **Host an event → Enable hosting**. Your existing bookings stay on the same account.
+- **Already hosting** — Sign in and open **Manage**.
+
+1. In **Manage**, select **Add event**.
+2. Enter a unique code, name, venue, category, future date and time, price and available seats. Select **Publish event**.
+3. Click the **Gatefold logo** at the top left to return to **Explore** and clear any filters. Look for your event by name.
+
+Hosts can book tickets and manage only their own events. Anyone with an account can enable hosting. For site-wide administration, a trusted operator can run `npm --prefix Backend run admin -- your-email@example.com` against the same database. Sign out and back in after promotion. Events created before host support remain under administrator control.
+
+### Check ticket availability
+
+1. Register a second account in a private window. Search by event name or combine venue, category, date and price filters. Dates entered in the browser use local time. The API receives ISO timestamps.
+2. Try holding the last two tickets. The other window should show **Sold out**. Close the hold, wait for expiry or confirm and then cancel through **My bookings** to see availability return.
 
 A new database starts empty. The screenshots use isolated demo records.
 
@@ -73,14 +84,16 @@ Register and log in with JSON containing `email` and `password`. Login returns `
 
 | Method and path | Access | Behaviour |
 | --- | --- | --- |
-| POST /api/auth/register | Public | Create an account with a bcrypt password hash |
+| POST /api/auth/register | Public | Create an attendee account or include `"host": true` to host events |
+| POST /api/auth/host | Signed in | Enable hosting for the current account with an empty request body |
 | POST /api/auth/login | Public | Verify credentials and issue a JWT |
-| POST /api/events | Admin | Create an event using the schema below |
+| POST /api/events | Host or admin | Create an event owned by the current account |
+| GET /api/events/managed | Host or admin | List upcoming events the account can manage |
 | GET /api/events | User | List upcoming events in date order |
 | GET /api/events/search | User | Combine name, venue, category, from, to, minPrice and maxPrice |
-| PUT /api/events/:id | Admin | Edit event details. Capacity changes have a separate route. |
-| DELETE /api/events/:id | Admin | Archive an event if no holds or confirmed tickets remain |
-| POST /api/events/:id/add-seats | Admin | Increase inventory with `{"seats":50}` |
+| PUT /api/events/:id | Owner or admin | Edit event details. Capacity changes have a separate route. |
+| DELETE /api/events/:id | Owner or admin | Archive an event if no holds or confirmed tickets remain |
+| POST /api/events/:id/add-seats | Owner or admin | Increase inventory with `{"seats":50}` |
 | POST /api/events/:id/book | User | Confirm directly with `{"tickets":2}` when payment is disabled or price is zero |
 | GET /api/bookings/me | User | List the buyer's bookings and booking-time prices |
 | POST /api/bookings/:id/cancel | Owner | Cancel once before start and restore inventory |

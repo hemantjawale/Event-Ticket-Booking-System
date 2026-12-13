@@ -80,7 +80,7 @@ In the [Razorpay Test Mode dashboard](https://dashboard.razorpay.com/), open Web
 
 ## 6. Verify the deployment
 
-1. Register at the Static Site. For an admin, promote the registered email from a trusted development machine connected to the same Atlas database using `npm --prefix Backend run admin -- your-email@example.com`. Sign out and back in.
+1. On the Static Site, select **I want to host events** when registering, or sign in as an attendee and choose **Host an event → Enable hosting**. Open **Manage → Add event**. See [Host an event](../README.md#host-an-event).
 2. Publish a future event with two seats. Sign in as a different attendee in a private browser window.
 3. Hold both tickets. Verify the other window shows sold out, then release or confirm and cancel. Both sessions should update automatically.
 4. If login returns HTML or a JSON parsing error, check the static site's build-time URL. If the browser reports CORS or a rejected socket, compare the actual site origin with `FRONTEND_URL`. Check that the WebSocket request targets the API domain.
