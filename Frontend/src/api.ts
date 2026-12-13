@@ -1,3 +1,5 @@
+export const apiOrigin = () => import.meta.env.VITE_API_URL?.trim().replace(/\/+$/, '') || ''
+
 export type Session = {token: string; user: {email: string; role: 'admin' | 'user'}}
 export type Show = {requiresPayment?: boolean; id: string; code: string; name: string; venue: string; date: string; category: string; price: number; seats: number}
 export type Booking = {id: string; event: Show; tickets: number; totalPrice: number; status: string; bookedAt: string}
@@ -8,7 +10,7 @@ export class RequestError extends Error {
 }
 
 export async function request<T>(path: string, token?: string, method = 'GET', body?: unknown, signal?: AbortSignal): Promise<T> {
-  const response = await fetch('/api' + path, {
+  const response = await fetch(apiOrigin() + '/api' + path, {
     method, signal,
     headers: {
       ...(body !== undefined && { 'Content-Type': 'application/json' }),

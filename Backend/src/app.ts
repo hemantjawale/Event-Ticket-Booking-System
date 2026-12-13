@@ -7,10 +7,16 @@ import { bookings } from "./bookings.js";
 import { expireHolds, reservations } from "./reservations.js";
 import { webhook, payments } from "./payments.js";
 import cors from "cors";
+import mongoose from "mongoose";
+import { allowsOrigin } from "./origin.js";
 
 const app = express();
 
-app.use(cors());
+app.use(cors({ origin: (origin, callback) => callback(null, allowsOrigin(origin)) }));
+app.get("/health", (_req, res) => {
+    const ready = mongoose.connection.readyState === 1;
+    res.status(ready ? 200 : 503).json({ status: ready ? "ok" : "unavailable" });
+});
 app.use("/api", (req, res, next) => {
     if (req.method !== "GET" && !req.path.startsWith("/auth/")) {
         res.once("finish", () => { if (res.statusCode < 300) app.emit("inventory"); });
