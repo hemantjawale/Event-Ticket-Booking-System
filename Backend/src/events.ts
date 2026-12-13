@@ -1,11 +1,12 @@
 import { Router } from "express";
 import { model, Schema, type HydratedDocument, type InferSchemaType } from "mongoose";
 import { z } from "zod";
-import { adminOnly } from "./access.js";
+import { eventManager } from "./access.js";
 import { paymentsEnabled } from "./gateway.js";
 import { ApiError } from "./errors.js";
 
 const eventSchema = new Schema({
+    owner: { type: Schema.Types.ObjectId, ref: "User", immutable: true },
     held: { type: Number, default: 0 },
     sold: { type: Number, default: 0 },
     archived: { type: Boolean, default: false },
@@ -40,12 +41,12 @@ const filters = z.strictObject({
 });
 const literal = (value: string) => new RegExp(value.replace(/[.*+?^${}()|[\]\\]/g, "\\$&"), "i");
 
-const findUpcoming = async (query: unknown) => {
+const findUpcoming = async (query: unknown, scope: { owner?: string } = {}) => {
     const { name, venue, category, from, to, minPrice, maxPrice } = filters.parse(query);
     if ((from && to && from > to) || (minPrice ?? 0) > (maxPrice ?? Infinity)) {
         throw new ApiError(400, "Invalid search range");
     }
-    const results = Event.find().where("date").gt(Date.now());
+    const results = Event.find(scope).where("date").gt(Date.now());
     if (from) results.where("date").gte(from.getTime());
     if (to) results.where("date").lte(to.getTime());
     if (name) results.where("name").regex(literal(name));
@@ -66,26 +67,34 @@ events.get(["/", "/search"], async (req, res) => {
     res.json(await findUpcoming(req.query));
 });
 
-events.post("/", adminOnly, async (req, res) => {
+events.get("/managed", eventManager, async (req, res) => {
+    res.json(await findUpcoming(req.query, res.locals.eventScope));
+});
+
+events.post("/", eventManager, async (req, res) => {
     const data = details.extend({ seats: z.int().min(0).max(1000000) }).parse(req.body);
     await Event.init();
-    res.status(201).json(eventView(await Event.create(data)));
+    res.status(201).json(eventView(await Event.create({ ...data, owner: res.locals.user.id })));
 });
 
-events.put("/:id", adminOnly, async (req, res) => {
+const managedEvent = (id: unknown, scope: { owner?: string }) => ({ _id: objectId.parse(id), ...scope });
+
+events.put("/:id", eventManager, async (req, res) => {
     const data = details.partial().refine(value => Object.keys(value).length > 0).parse(req.body);
-    res.json(required(await Event.findByIdAndUpdate(objectId.parse(req.params.id), data, { returnDocument: "after" })));
+    const filter = managedEvent(req.params.id, res.locals.eventScope);
+    res.json(required(await Event.findOneAndUpdate(filter, data, { returnDocument: "after" })));
 });
 
-events.post("/:id/add-seats", adminOnly, async (req, res) => {
+events.post("/:id/add-seats", eventManager, async (req, res) => {
     const { seats } = z.strictObject({ seats: quantity }).parse(req.body);
-    res.json(required(await Event.findByIdAndUpdate(objectId.parse(req.params.id), { $inc: { seats } }, { returnDocument: "after" })));
+    const filter = managedEvent(req.params.id, res.locals.eventScope);
+    res.json(required(await Event.findOneAndUpdate(filter, { $inc: { seats } }, { returnDocument: "after" })));
 });
 
-events.delete("/:id", adminOnly, async (req, res) => {
-    const id = objectId.parse(req.params.id);
-    const removed = await Event.findOneAndUpdate({ _id: id, sold: 0, held: 0 }, { archived: true });
-    if (!removed && await Event.exists({ _id: id })) throw new ApiError(409, "Event has active bookings");
+events.delete("/:id", eventManager, async (req, res) => {
+    const filter = managedEvent(req.params.id, res.locals.eventScope);
+    const removed = await Event.findOneAndUpdate({ ...filter, sold: 0, held: 0 }, { archived: true });
+    if (!removed && await Event.exists(filter)) throw new ApiError(409, "Event has active bookings");
     required(removed);
     res.sendStatus(204);
 });

@@ -1,5 +1,5 @@
 import express, { type ErrorRequestHandler } from "express";
-import { auth } from "./auth.js";
+import { auth, enableHosting } from "./auth.js";
 import { handleError } from "./errors.js";
 import { authenticate } from "./access.js";
 import { events } from "./events.js";
@@ -38,6 +38,7 @@ const handleMalformedJson: ErrorRequestHandler = (error: unknown, _req, res, nex
 app.use(handleMalformedJson);
 app.use("/api/auth", auth);
 app.use("/api", authenticate);
+app.post("/api/auth/host", enableHosting);
 app.use("/api/events", async (_req, _res, next) => {
     if (await expireHolds()) app.emit("inventory");
     next();

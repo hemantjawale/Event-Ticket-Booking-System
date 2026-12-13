@@ -8,7 +8,7 @@ import { ApiError } from "./errors.js";
 export const User = model("User", new Schema({
     email: { type: String, required: true, unique: true },
     passwordHash: { type: String, required: true, select: false },
-    role: { type: String, enum: ["user", "admin"], default: "user" },
+    role: { type: String, enum: ["user", "host", "admin"], default: "user" },
 }));
 
 const credentials = z.strictObject({
@@ -25,11 +25,20 @@ export const signingKey = () => {
 
 export const auth = Router();
 auth.post("/register", async (req, res) => {
-    const { email, password } = credentials.parse(req.body);
+    const { email, password, host } = credentials.extend({ host: z.boolean().optional() }).parse(req.body);
     await User.init();
-    const user = await User.create({ email, passwordHash: await bcrypt.hash(password, 10) });
+    const user = await User.create({ email, passwordHash: await bcrypt.hash(password, 10), role: host ? "host" : "user" });
     res.status(201).json(publicUser(user));
 });
+
+export const enableHosting: import("express").RequestHandler = async (req, res) => {
+    z.strictObject({}).optional().parse(req.body);
+    const { id } = res.locals.user;
+    await User.updateOne({ _id: id, role: "user" }, { role: "host" });
+    const user = await User.findById(id);
+    if (!user) throw new ApiError(401, "Please sign in again");
+    res.json(publicUser(user));
+};
 
 auth.post("/login", async (req, res) => {
     const { email, password } = credentials.parse(req.body);

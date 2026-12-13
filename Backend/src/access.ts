@@ -22,7 +22,9 @@ export const authenticate: RequestHandler = async (req, res, next) => {
     next();
 };
 
-export const adminOnly: RequestHandler = (_req, res, next) => {
-    if (res.locals.user.role !== "admin") throw new ApiError(403, "Administrator access required");
+export const eventManager: RequestHandler = (_req, res, next) => {
+    const { role, id } = res.locals.user;
+    if (role !== "admin" && role !== "host") throw new ApiError(403, "Host access required");
+    res.locals.eventScope = role === "admin" ? {} : { owner: id };
     next();
 };
