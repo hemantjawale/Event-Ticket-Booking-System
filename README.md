@@ -2,7 +2,7 @@
 
 **[Live demo](https://gatefold.onrender.com/)** · **[Host an event](#host-an-event)**
 
-Gatefold lets people find upcoming events, reserve tickets for up to two minutes, book them and cancel before the start. Hosts manage their own events and administrators can manage all events. Prices are in INR. Events use shared inventory, so a booking specifies a quantity without assigning seat numbers.
+Gatefold lets people choose seats or book general admission, hold tickets for up to two minutes, join sold-out waitlists and show a QR ticket. Hosts manage their own events and administrators can manage all events. Prices are in INR.
 
 [Setup](#local-setup) · [Deploy on Render](docs/render.md) · [API](#api) · [Test report](docs/test-report.md) · [GitHub Actions](https://github.com/hemantjawale/Event-Ticket-Booking-System/actions) · [My AI Usage](#my-ai-usage)
 
@@ -57,10 +57,17 @@ Open [Gatefold](https://gatefold.onrender.com/) or your own deployment. You can 
 - **Already hosting** — Sign in and open **Manage**.
 
 1. In **Manage**, select **Add event**.
-2. Enter a unique code, name, venue, category, future date and time, price and available seats. Select **Publish event**.
+2. Enter a unique code, name, venue, category, future date and time, and price. Choose **General admission** and enter capacity, or **Theatre · Choose seats** and enter rows (1–26) and seats per row (1–30). Theatre capacity is calculated automatically and the layout is fixed after publishing. Select **Publish event**.
 3. Click the **Gatefold logo** at the top left to return to **Explore** and clear any filters. Look for your event by name.
 
 Hosts can book tickets and manage only their own events. Anyone with an account can enable hosting. For site-wide administration, a trusted operator can run `npm --prefix Backend run admin -- your-email@example.com` against the same database. Sign out and back in after promotion. Events created before host support remain under administrator control.
+
+## Book seats and view your ticket
+
+- **General admission** — Click **Book** and enter a quantity. The input stops at the remaining inventory. Existing events use this mode.
+- **Theatre** — Click **Book** and select numbered seats. The first row faces the screen or stage. Tap a selected seat again to remove it. A selection stays available to others until you hold or confirm it. The server checks every seat again at checkout.
+- **Sold out** — Choose **Join waitlist**. The event moves to the top of matching **Explore** results with a **Seats are back!** message when inventory returns. This is an in-app alert only. Everyone can book reopened seats on a first-come basis. Booking or choosing **Leave waitlist** removes your alert.
+- **QR pass** — Go to **My bookings → View ticket** for a confirmed upcoming booking. One code covers the entire booking. Scan it or choose **Open ticket** to check the current status. Anyone with the link can see event details, ticket count, seat numbers and status. Keep the link private. Scanning does not check anyone in or prevent repeated scans. Cancelling invalidates the pass and releases the seats.
 
 ### Check ticket availability
 
@@ -93,7 +100,10 @@ Register and log in with JSON containing `email` and `password`. Login returns `
 | GET /api/events/search | User | Combine name, venue, category, from, to, minPrice and maxPrice |
 | PUT /api/events/:id | Owner or admin | Edit event details. Capacity changes have a separate route. |
 | DELETE /api/events/:id | Owner or admin | Archive an event if no holds or confirmed tickets remain |
-| POST /api/events/:id/add-seats | Owner or admin | Increase inventory with `{"seats":50}` |
+| POST /api/events/:id/add-seats | Owner or admin | Increase general admission inventory with `{"seats":50}` |
+| POST /api/events/:id/waitlist | User | Subscribe once to a sold-out upcoming event |
+| DELETE /api/events/:id/waitlist | User | Remove your subscription |
+| GET /api/tickets/:pass | Signed link | Check ticket status without buyer or payment details |
 | POST /api/events/:id/book | User | Confirm directly with `{"tickets":2}` when payment is disabled or price is zero |
 | GET /api/bookings/me | User | List the buyer's bookings and booking-time prices |
 | POST /api/bookings/:id/cancel | Owner | Cancel once before start and restore inventory |
@@ -113,6 +123,8 @@ Example event payload
 ~~~
 
 ### Inventory and checkout
+
+For assigned seating, include `"layout":{"rows":8,"columns":10}` with `"seats":80` at creation. Book or hold with `{"tickets":2,"seatIds":["B3","B4"]}`. The server rejects duplicate, occupied or out-of-range seats. Release, expiry and cancellation restore those exact seats. The QR link uses a signature derived from `JWT_SECRET`. Rotating the secret invalidates old links. Sign back in and reopen **My bookings** to obtain a fresh pass.
 
 A conditional inventory update checks availability and start time inside a MongoDB transaction. If saving the booking fails, the seat decrement rolls back. A unique index protects normalized event codes, including archived events. The booking stores unit price and total. Monetary multiplication uses integer paise before conversion back to rupees.
 
