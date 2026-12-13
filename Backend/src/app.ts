@@ -3,7 +3,7 @@ import { auth, enableHosting } from "./auth.js";
 import { handleError } from "./errors.js";
 import { authenticate } from "./access.js";
 import { events } from "./events.js";
-import { bookings } from "./bookings.js";
+import { bookings, readTicket } from "./bookings.js";
 import { expireHolds, reservations } from "./reservations.js";
 import { webhook, payments } from "./payments.js";
 import cors from "cors";
@@ -37,6 +37,7 @@ const handleMalformedJson: ErrorRequestHandler = (error: unknown, _req, res, nex
 
 app.use(handleMalformedJson);
 app.use("/api/auth", auth);
+app.get("/api/tickets/:pass", readTicket);
 app.use("/api", authenticate);
 app.post("/api/auth/host", enableHosting);
 app.use("/api/events", async (_req, _res, next) => {

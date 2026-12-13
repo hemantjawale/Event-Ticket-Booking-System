@@ -1,13 +1,15 @@
 import { Router } from "express";
 import mongoose, { model, Schema } from "mongoose";
 import { z } from "zod";
-import { objectId, quantity, Event } from "./events.js";
+import { objectId, Event } from "./events.js";
+import { claim, selection } from "./inventory.js";
 import { recordBooking } from "./bookings.js";
 import { ApiError } from "./errors.js";
 
 import { gateway, paymentsEnabled } from "./gateway.js";
 
 const reservationSchema = new Schema({
+    seatIds: [String],
     orderId: { type: String, unique: true, sparse: true },
     payment: String,
     booking: String,
@@ -39,7 +41,8 @@ const release = (id: string, user?: string) => mongoose.connection.transaction(a
     if (!hold) return;
     hold.status = user ? "released" : "expired";
     await hold.save({ session });
-    await Event.updateOne({ _id: hold.event }, { $inc: { seats: hold.tickets, held: -hold.tickets } }, { session });
+    await Event.updateOne({ _id: hold.event }, { $inc: { seats: hold.tickets, held: -hold.tickets },
+        $pull: { occupied: { $in: hold.seatIds } } }, { session });
 });
 
 // A timer may run late. Also reclaim expired seats before inventory requests.
@@ -49,13 +52,10 @@ export const expireHolds = async () => {
     return expired.length;
 };
 
-const reserve = (id: string, user: string, tickets: number) => mongoose.connection.transaction(async session => {
-    const event = await Event.findOneAndUpdate(
-        { _id: id, seats: { $gte: tickets }, date: { $gt: new Date() } },
-        { $inc: { seats: -tickets, held: tickets } }, { session });
-    if (!event) throw new ApiError(409, "Not enough seats available");
+const reserve = (id: string, user: string, choice: ReturnType<typeof selection.parse>) => mongoose.connection.transaction(async session => {
+    const event = await claim(id, choice, "held", user, session);
     const expiresAt = new Date(Math.min(event.date.getTime(), Date.now() + 120000));
-    const hold = await new Reservation({ paymentRequired: event.price > 0 && paymentsEnabled(), event: id, user, tickets, unitPrice: event.price, expiresAt }).save({ session });
+    const hold = await new Reservation({ paymentRequired: event.price > 0 && paymentsEnabled(), event: id, user, ...choice, unitPrice: event.price, expiresAt }).save({ session });
     return hold;
 });
 
@@ -64,10 +64,10 @@ export const confirm = (id: string, user: string, payment?: string) => mongoose.
     if (hold.paymentRequired && !payment) throw new ApiError(402, "Payment required");
     const event = await Event.findOneAndUpdate(
         { _id: hold.event, date: { $gt: new Date() } },
-        { $inc: { held: -hold.tickets, sold: hold.tickets } }, { session });
+        { $inc: { held: -hold.tickets, sold: hold.tickets }, $pull: { waiters: user } }, { session, returnDocument: "after" });
     if (!event) throw new ApiError(409, "Event has started");
     hold.status = "confirmed";
-    const booking = await recordBooking(user, event, hold.tickets, session, hold.unitPrice, payment);
+    const booking = await recordBooking(user, event, hold, session, hold.unitPrice, payment);
     hold.booking = booking.id;
     hold.payment = payment;
     await hold.save({ session });
@@ -76,8 +76,8 @@ export const confirm = (id: string, user: string, payment?: string) => mongoose.
 
 export const reservations = Router();
 reservations.post("/events/:id/reservations", async (req, res) => {
-    const { tickets } = z.strictObject({ tickets: quantity }).parse(req.body);
-    const hold = await reserve(objectId.parse(req.params.id), res.locals.user.id, tickets);
+    const hold = await reserve(objectId.parse(req.params.id), res.locals.user.id, selection.parse(req.body));
+    const { tickets } = hold;
     const amount = Math.round(hold.unitPrice * 100) * tickets;
     if (hold.paymentRequired) {
         try {
@@ -89,7 +89,7 @@ reservations.post("/events/:id/reservations", async (req, res) => {
             throw err;
         }
     }
-    res.status(201).json({ id: hold.id, tickets, unitPrice: hold.unitPrice, expiresAt: hold.expiresAt,
+    res.status(201).json({ id: hold.id, tickets, seatIds: hold.seatIds, unitPrice: hold.unitPrice, expiresAt: hold.expiresAt,
         serverTime: new Date(), orderId: hold.orderId, amount, key: hold.orderId ? process.env.RAZORPAY_KEY_ID : undefined });
 });
 reservations.delete("/reservations/:id", async (req, res) => {
