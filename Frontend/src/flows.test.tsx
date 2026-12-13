@@ -5,7 +5,7 @@ import App from './App'
 
 const show = { id: 'a', code: 'JAZZ', name: 'Midnight Jazz', date: '2099-05-12T15:00:00Z',
   venue: 'Mumbai', category: 'Music', price: 250, seats: 5 }
-const ticket = { id: 'b', tickets: 2, totalPrice: 500, event: show, status: 'confirmed', bookedAt: '2026-10-01' }
+const ticket = { id: 'b', pass: 'signed-pass', seatIds: ['A1', 'A2'], tickets: 2, totalPrice: 500, event: show, status: 'confirmed', bookedAt: '2026-10-01' }
 const start = (role = 'user') => {
   vi.stubEnv('VITE_API_URL', '')
   const fetcher = vi.fn(async (path: string, options: RequestInit = {}) => {
@@ -35,6 +35,86 @@ const login = async (role = 'user') => {
   return fetcher
 }
 afterEach(() => { cleanup(); vi.unstubAllGlobals(); vi.unstubAllEnvs(); sessionStorage.clear() })
+
+it('caps ticket entry and sends no more than the remaining stock', async () => {
+  const fetcher = await login()
+  click('Book')
+  fill('Tickets', '99')
+  expect(screen.getByLabelText('Tickets')).toHaveValue(5)
+  click('Confirm booking')
+  await waitFor(() => expect(fetcher).toHaveBeenCalledWith('/api/events/a/book',
+    expect.objectContaining({ body: '{"tickets":5}' })))
+})
+
+it('publishes a theatre layout with calculated capacity', async () => {
+  const fetcher = await login('host')
+  click('Manage')
+  fireEvent.click(await screen.findByRole('button', { name: 'Add event' }))
+  fill('Event name', 'Film')
+  fill('Event code', 'MOV')
+  fill('Venue', 'Plaza')
+  fill('Category', 'Movie')
+  fill('Starts', '2099-05-02T18:00')
+  fill('Price (₹)', '200')
+  fill('Seating', 'assigned')
+  fill('Rows', '3')
+  fill('Seats per row', '8')
+  click('Publish event')
+  await waitFor(() => expect(fetcher.mock.calls.some(([path, opts]) => path === '/api/events' && opts?.method === 'POST')).toBe(true))
+  const body = fetcher.mock.calls.find(([, opts]) => opts?.method === 'POST' && String(opts.body).includes('MOV'))![1]!.body
+  expect(JSON.parse(String(body))).toMatchObject({ seats: 24, layout: { rows: 3, columns: 8 } })
+})
+
+it('blocks taken seats and sends only the selected chairs for a hold', async () => {
+  const fetcher = await login()
+  fetcher.mockResolvedValueOnce(Response.json([{ ...show, layout: { rows: 2, columns: 3 }, occupied: ['A2'] }]))
+  click('Explore')
+  fireEvent.click(await screen.findByRole('button', { name: 'Book' }))
+  expect(screen.getByRole('button', { name: 'Seat A2' })).toBeDisabled()
+  expect(screen.getByRole('button', { name: 'Confirm booking' })).toBeDisabled()
+  click('Seat A1')
+  click('Seat B3')
+  click('Seat A1')
+  fetcher.mockResolvedValueOnce(Response.json({ id: 'hold', amount: 25000, tickets: 1, seatIds: ['B3'],
+    expiresAt: new Date(Date.now() + 120000), serverTime: new Date() }))
+  click('Hold for 2 min')
+  await screen.findByRole('timer')
+  expect(fetcher).toHaveBeenCalledWith('/api/events/a/reservations',
+    expect.objectContaining({ body: JSON.stringify({ tickets: 1, seatIds: ['B3'] }) }))
+  expect(screen.getByText(/B3/)).toBeVisible()
+})
+
+it('joins a sold-out waitlist and shows an alert and leave option once seats reopen', async () => {
+  const fetcher = await login()
+  fetcher.mockResolvedValueOnce(new Response(null, { status: 204 }))
+    .mockResolvedValueOnce(Response.json([{ ...show, id: 'z', waiting: true, seats: 1 }]))
+  click('Join waitlist')
+  expect(await screen.findByText(/Seats are back/)).toBeVisible()
+  expect(fetcher).toHaveBeenCalledWith('/api/events/z/waitlist', expect.objectContaining({ method: 'POST' }))
+  click('Leave waitlist')
+  await waitFor(() => expect(fetcher).toHaveBeenCalledWith('/api/events/z/waitlist', expect.objectContaining({ method: 'DELETE' })))
+})
+
+it('shows a QR link and seats only for the confirmed booking', async () => {
+  await login()
+  click('My bookings')
+  fireEvent.click(await screen.findByRole('button', { name: 'View ticket' }))
+  expect(screen.getByRole('img', { name: 'Ticket QR code' }).tagName.toLowerCase()).toBe('svg')
+  expect(screen.getByRole('link', { name: 'Open ticket' })).toHaveAttribute('href', window.location.origin + '/#ticket/signed-pass')
+  expect(screen.getAllByText(/A1, A2/).length).toBeGreaterThan(0)
+})
+
+it('opens a scanned link without a login and reports a cancelled ticket', async () => {
+  window.location.hash = '#ticket/signed-pass'
+  try {
+    vi.stubEnv('VITE_API_URL', '')
+    const fetcher = vi.fn(async () => Response.json({ ...show, reference: '123', tickets: 2, seatIds: [], status: 'cancelled' }))
+    vi.stubGlobal('fetch', fetcher)
+    render(<App />)
+    expect(await screen.findByText(/Cancelled/i)).toBeVisible()
+    expect(fetcher).toHaveBeenCalledWith('/api/tickets/signed-pass', expect.objectContaining({ headers: {} }))
+  } finally { window.location.hash = '' }
+})
 
 it('lets a new host sign up, sign in with credentials alone and manage their events', async () => {
   const fetcher = start('host')
