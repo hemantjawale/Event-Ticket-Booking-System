@@ -1,8 +1,12 @@
 export const apiOrigin = () => import.meta.env.VITE_API_URL?.trim().replace(/\/+$/, '') || ''
 
 export type Session = {token: string; user: {email: string; role: 'admin' | 'host' | 'user'}}
-export type Show = {requiresPayment?: boolean; id: string; code: string; name: string; venue: string; date: string; category: string; price: number; seats: number}
-export type Booking = {id: string; event: Show; tickets: number; totalPrice: number; status: string; bookedAt: string}
+export type Choice = { tickets: number; seatIds?: string[] }
+export type Show = {
+  layout?: { rows: number; columns: number }; occupied?: string[]; waiting?: boolean; requiresPayment?: boolean
+  id: string; code: string; name: string; venue: string; date: string; category: string; price: number; seats: number
+}
+export type Booking = Choice & {id: string; pass: string; event: Show; totalPrice: number; status: string; bookedAt: string}
 
 export class RequestError extends Error {
   readonly status: number

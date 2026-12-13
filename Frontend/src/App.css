@@ -83,3 +83,49 @@ dialog p { margin:20px 0 }
 .editor .fields { grid-template-columns:repeat(auto-fit,minmax(min(100%,270px),1fr)) }
 .editor .actions, button + .ticket { margin-top:22px }
 .countdown { background:var(--lime); font:700 1.5rem var(--display); border-radius:12px; padding:16px; margin:20px 0 }
+
+.capacity { grid-column:1/-1; font-weight:700 }
+.card[data-reopened=true] { order:-1; border-color:#7250cb }
+.waitlist { display:flex; align-items:center; justify-content:space-between; gap:8px; flex-wrap:wrap; padding:12px; margin-top:16px; background:#f2edff; border-radius:12px }
+.waitlist small[role=status] { padding:0; margin:0; background:transparent; color:#342a51 }
+.waitlist button, .pass-card a, .scan>a { font-size:.9rem; font-weight:800; text-decoration:underline; text-underline-offset:4px }
+.card[data-reopened=true] .waitlist { background:var(--lime) }
+.ticket button[data-slot] { text-decoration:none }
+dialog:has(.theatre) { width:min(94vw,720px) }
+.theatre { overflow:auto; max-height:40svh; background:#fff; border:1px solid var(--line); padding:14px; border-radius:16px }
+.auditorium { width:max-content; margin:auto; min-width:140px }
+.screen { width:90%; margin:4px auto 18px; text-align:center; font:700 .66rem var(--display); letter-spacing:.13em; border-top:4px solid #9063ed; border-radius:50%; padding:9px 0; background:linear-gradient(#eae1ff,transparent) }
+.seat-row,.seat-key,.seat-key span { display:flex; gap:6px; align-items:center; justify-content:center }
+.seat-row { margin-bottom:8px }
+.seat-row b { position:sticky; left:0; background:white; width:22px; font:700 .85rem var(--display) }
+.seat-key { gap:16px; margin:14px 0; font-size:.8rem; font-weight:700; flex-wrap:wrap }
+.seat-row button,.seat-key span::before { border:1px solid #7652c6; border-bottom-width:4px; background:#faf8ff; color:#492896; width:36px; height:36px; border-radius:9px 9px 5px 5px; font-size:.8rem }
+.seat-key span::before { content:''; width:16px; height:16px; border-radius:5px }
+.seat-row .aisle { margin-left:18px }
+.seat-row button[aria-pressed=true],.seat-key span:nth-child(2)::before { background:var(--lime); color:#202118; border-color:#515c20 }
+.seat-row button:disabled,.seat-key span:last-child::before { background:#eeedf1; color:#716d7a; border-color:#d9d8dc }
+.chosen { font-weight:800; color:#5934a1 }
+
+dialog:has(.pass-card) { padding:52px 18px 18px; background:#eae6f3; width:min(94%,438px) }
+dialog:has(.pass-card) .close { top:15px }
+.pass-card { background:white; width:min(100%,400px); border-radius:20px; overflow:hidden; overflow-wrap:anywhere; box-shadow:0 12px 34px #2c1d4821 }
+.pass-head { background:#211c2a; color:var(--lime); display:flex; align-items:center; gap:8px; padding:18px 24px; font:700 1.35rem var(--display); letter-spacing:-.05em }
+.pass-head span { margin-left:auto; color:white; font:600 .86rem monospace; letter-spacing:.06em }
+.pass-body { padding:22px 24px; background:linear-gradient(125deg,#d4bcff,#b293fa); color:#211c2a }
+.pass-body h2 { margin:12px 0; padding:0; font-size:1.95rem }
+.pass-label { display:inline-block; background:#fff; padding:5px 11px; border-radius:20px; text-transform:uppercase; font:700 .72rem var(--display); letter-spacing:.12em }
+.pass-label[data-status=confirmed] { background:var(--lime) }
+.pass-label[data-status=cancelled] { color:#8d1414; background:#fff1eb }
+.admit { margin-top:16px; font:700 1rem var(--display) }
+.tear { position:relative; border-top:2px dashed #9284a8; text-align:center; padding:8px 16px 20px }
+.tear::before,.tear::after { content:''; position:absolute; top:-13px; left:-12px; background:#eae6f3; width:24px; height:24px; border-radius:50% }
+.tear::after { left:auto; right:-12px }
+.tear svg { max-width:100%; height:auto; margin:auto; display:block }
+.tear small { margin-bottom:7px }
+.scan { min-height:100svh; padding:24px; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:24px; background:#eae6f3 }
+@media (max-width:520px) {
+  dialog:has(.theatre) { padding:22px 14px }
+  .seat-row button { width:32px; height:34px }
+  .seat-row { gap:4px }
+  .seat-row .aisle { margin-left:8px }
+}

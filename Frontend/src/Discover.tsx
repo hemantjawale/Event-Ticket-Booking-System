@@ -34,10 +34,12 @@ export function SearchBar({ onSearch }: { onSearch: (query: string) => void }) {
   </form>
 }
 
-export function EventCard({ show, now, onBook }: { show: Show; now: number; onBook: () => void }) {
+export function EventCard({ show, now, onBook, onWait, busy }: {
+  show: Show; now: number; onBook: () => void; onWait: () => void; busy: boolean
+}) {
   const started = Date.parse(show.date) <= now
   const date = new Date(show.date)
-  return <article className="card">
+  return <article className="card" data-reopened={!!show.waiting && show.seats > 0}>
     <div className="poster">
       <span>{date.toLocaleString('en-IN', { month: 'short' })}<strong>{date.getDate()}</strong></span>
       <b>{show.category}</b>
@@ -46,9 +48,15 @@ export function EventCard({ show, now, onBook }: { show: Show; now: number; onBo
       <small>{when(show.date)}</small>
       <h2>{show.name}</h2>
       <p><MapPin size={16}/>{show.venue}</p>
+      {show.layout && <small>Choose your seats</small>}
       <footer><div><strong>{money(show.price)}</strong><small>{show.seats} available</small></div>
         <Button disabled={started || !show.seats} onClick={onBook}>{started ? 'Started' : show.seats ? 'Book' : 'Sold out'}</Button>
       </footer>
+      {!started && (!show.seats || show.waiting) && <div className="waitlist">
+        <small role="status">{show.waiting ? show.seats ? 'Seats are back! Book now.' : 'On the waitlist · Check here for openings.'
+          : 'Get an alert here if seats reopen.'}</small>
+        <button disabled={busy} onClick={onWait}>{show.waiting ? 'Leave waitlist' : 'Join waitlist'}</button>
+      </div>}
     </section>
   </article>
 }

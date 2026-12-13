@@ -1,4 +1,5 @@
 export type Hold = {
+  seatIds?: string[]
   id: string
   tickets: number
   amount: number
