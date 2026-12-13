@@ -7,8 +7,10 @@ const show = { id: 'a', code: 'JAZZ', name: 'Midnight Jazz', date: '2099-05-12T1
   venue: 'Mumbai', category: 'Music', price: 250, seats: 5 }
 const ticket = { id: 'b', tickets: 2, totalPrice: 500, event: show, status: 'confirmed', bookedAt: '2026-10-01' }
 const start = (role = 'user') => {
+  vi.stubEnv('VITE_API_URL', '')
   const fetcher = vi.fn(async (path: string, options: RequestInit = {}) => {
     const result = path === '/api/auth/login' ? { token: 'signed', user: { role, email: 'fan@example.org' } }
+      : path === '/api/auth/host' ? { role: 'host', email: 'fan@example.org' }
       : path === '/api/bookings/me' ? [ticket, { ...ticket, id: 'c', status: 'cancelled' }]
       : path.endsWith('/book') ? ticket
       : path.includes('/events') && (!options.method || options.method === 'GET')
@@ -32,7 +34,49 @@ const login = async (role = 'user') => {
   await screen.findByText(show.name)
   return fetcher
 }
-afterEach(() => { cleanup(); vi.unstubAllGlobals(); sessionStorage.clear() })
+afterEach(() => { cleanup(); vi.unstubAllGlobals(); vi.unstubAllEnvs(); sessionStorage.clear() })
+
+it('lets a new host sign up, sign in with credentials alone and manage their events', async () => {
+  const fetcher = start('host')
+  click('Create account')
+  enter()
+  fireEvent.click(screen.getByRole('checkbox', { name: 'I want to host events' }))
+  click('Create account')
+  await screen.findByText(show.name)
+  expect(JSON.parse(String(fetcher.mock.calls[0][1]?.body))).toMatchObject({ host: true })
+  expect(JSON.parse(String(fetcher.mock.calls[1][1]?.body))).toEqual({ email: 'fan@example.org', password: 'example-input' })
+  click('Manage')
+  await screen.findByRole('button', { name: 'Add event' })
+  expect(fetcher).toHaveBeenCalledWith('/api/events/managed', expect.objectContaining({ method: 'GET' }))
+})
+
+it('enables hosting from an attendee account after confirmation and keeps the session', async () => {
+  const fetcher = await login()
+  click('Host an event')
+  expect(fetcher.mock.calls.some(([url]) => url === '/api/auth/host')).toBe(false)
+  click('Enable hosting')
+  await screen.findByRole('button', { name: 'Add event' })
+  expect(fetcher).toHaveBeenCalledWith('/api/auth/host', expect.objectContaining({
+    method: 'POST', headers: { Authorization: 'Bearer signed' }
+  }))
+  expect(JSON.parse(sessionStorage.getItem('session')!)).toMatchObject({ token: 'signed', user: { role: 'host' } })
+})
+
+it('returns to unfiltered Explore from bookings and search through the Gatefold logo', async () => {
+  const fetcher = await login()
+  click('My bookings')
+  await screen.findByRole('button', { name: 'Cancel booking' })
+  click('Gatefold home')
+  await screen.findByText(show.name)
+  fill('Event name', 'Jazz')
+  click('Search')
+  await screen.findByText(show.name)
+  click('Gatefold home')
+  await screen.findByText(show.name)
+  expect(screen.getByLabelText('Event name')).toHaveValue('')
+  expect(fetcher.mock.calls.at(-1)?.[0]).toBe('/api/events')
+  expect(screen.getByRole('button', { name: 'Explore' })).toHaveAttribute('aria-current', 'page')
+})
 
 it('registers, signs in and protects admin navigation', async () => {
   const fetcher = start()
